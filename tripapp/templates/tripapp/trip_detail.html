@@ -1,4 +1,4 @@
-                                             
+
 {% load static %}
 {% load i18n %}
 <!DOCTYPE html>
@@ -19,7 +19,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.min.js"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-
+    {% if view_mode == "map" %}
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    {% endif %}
     <style>
         :root {
         --border-color: #d3d3d3;
@@ -32,12 +35,12 @@
 
         body {
             {% if trip.image %}
-             background: url('{{ trip.image.url }}') no-repeat center center fixed; 
+             background: url('{{ trip.image.url }}') no-repeat center center fixed;
              background-size: cover;
             {% endif %}
         }
         .today {
-            border: 2px solid #C70039; 
+            border: 2px solid #C70039;
             padding: 5px;
         }
         .gray {
@@ -102,8 +105,8 @@
         }
         .dayprogram-item.gray .drag-handle {
             cursor: not-allowed;
-            opacity: 0.5; 
-            pointer-events: none; 
+            opacity: 0.5;
+            pointer-events: none;
         }
 
         .grid {
@@ -205,7 +208,36 @@
             color: gray;
             white-space: nowrap;
         }
-</style>
+        #trip-map { height: 70vh; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-color); }
+        .map-pin {
+            min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box;
+            border-radius: 13px; background: #1b6ca8; color: #fff;
+            border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.5);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 600; white-space: nowrap;
+        }
+        .map-pin.today { background: #C70039; }
+        .map-pin.past  { background: #888; }
+        .maplibregl-popup-content { background: #fff; color: #222; }
+        .maplibregl-popup-content a { color: #0b5ed7; text-decoration: underline; }
+        .maplibregl-popup-content a:hover { color: #084298; }
+        .maplibregl-popup-close-button { color: #444; }
+        .maplibregl-popup-anchor-top .maplibregl-popup-tip,
+        .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
+        .maplibregl-popup-anchor-top-right .maplibregl-popup-tip { border-bottom-color: #fff; }
+        .maplibregl-popup-anchor-bottom .maplibregl-popup-tip,
+        .maplibregl-popup-anchor-bottom-left .maplibregl-popup-tip,
+        .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: #fff; }
+        .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #fff; }
+        .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #fff; }
+        #trip-map-wrap { position: relative; }
+        .map-controls { position: absolute; top: 10px; left: 10px; z-index: 2; display: flex; gap: 6px; }
+        .map-controls button {
+            padding: 6px 12px; border: 0; border-radius: 6px; cursor: pointer;
+            background: #fff; color: #222; font-size: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.3);
+        }
+        .map-controls button:hover { background: #eef3f8; }
+    </style>
 </head>
 <body>
     <div id="loading-spinner" class="spinner-overlay">
@@ -240,7 +272,7 @@
     </script>
     <div class="tripappcard">
     <div class="container">
-    
+
     <div class="navigation-bar">
         <div class="nav-element">&nbsp;</div>
         <div class="nav-element navigation-date">
@@ -261,7 +293,7 @@
 
 
     {% if view_mode == "daynight" %}
-        
+
     <div class="grid">
     {% for day_program in dayprograms %}
         <div class="cell cell-white">
@@ -269,7 +301,7 @@
             {{ day_program.dayprogramnumber }} ({{ day_program.tripdate|date:"d M" }}) - <i>{{ day_program.description }}</i>
         </a>
         </div>
-     
+
         <div class="cell cell-gradient">
             {% if day_program.overnight_location %}
             {{ day_program.overnight_location }} &#127769;
@@ -277,7 +309,7 @@
             &nbsp;
             {% endif %}
         </div>
-        
+
     {% endfor %}
     </div>
 
@@ -353,12 +385,211 @@
             </div>
         {% endif %}
 
+        {% elif view_mode == "map" %}
+            {{ map_points|json_script:"map-points" }}
+            <div id="trip-map-wrap">
+                <div class="map-controls">
+                    <button id="map-fly" type="button">&#9654; {% trans "Fly along route" %}</button>
+                    <button id="map-overview" type="button">{% trans "Overview" %}</button>
+                    <button id="map-sat" type="button">&#128752; {% trans "Satellite" %}</button>
+                </div>
+                <div id="trip-map"></div>
+            </div>
+            <script>
+            (function () {
+                const points = JSON.parse(document.getElementById("map-points").textContent);
+                const el = document.getElementById("trip-map");
+                if (!points.length) {
+                    el.outerHTML = '<div class="alert alert-secondary" style="text-align:center">{% trans "No locations with coordinates yet." %}</div>';
+                    return;
+                    el.parentElement.outerHTML = '<div class="alert alert-secondary" style="text-align:center">{% trans "No bed points yet." %}</div>';
+                }
+
+                const map = new maplibregl.Map({
+                    container: "trip-map",
+                    style: "https://tiles.openfreemap.org/styles/liberty",
+                    center: [points[0].lng, points[0].lat],
+                    zoom: 7, pitch: 60, bearing: -20, maxPitch: 85
+                });
+                map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
+                map.addControl(new maplibregl.TerrainControl({ source: "terrain-dem", exaggeration: 1.4 }), "top-right");
+                map.on("load", () => {
+                    const coords = points.map(p => [p.lng, p.lat]);
+
+                    if (coords.length > 1) {
+                        // Eén lijnstuk per etappe, zodat elk stuk zijn eigen kleur kan krijgen
+                        const segments = [];
+                        for (let i = 1; i < points.length; i++) {
+                            segments.push({
+                                type: "Feature",
+                                properties: { done: points[i].state !== "future" },
+                                geometry: { type: "LineString", coordinates: [coords[i - 1], coords[i]] }
+                            });
+                        }
+                        // ── Hoogtedata, hillshade en 3D-terrein ──
+                        map.addSource("terrain-dem", {
+                            type: "raster-dem",
+                            tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+                            encoding: "terrarium",
+                            tileSize: 256,
+                            maxzoom: 15,
+                            attribution: "Terrain: Mapzen / AWS Terrain Tiles"
+                        });
+                        // ── Satelliet (standaard verborgen) ──
+                        map.addSource("satellite", {
+                            type: "raster",
+                            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+                            tileSize: 256,
+                            maxzoom: 19,
+                            attribution: "Imagery: Esri, Maxar, Earthstar Geographics"
+                        });
+                        const labelsAbove = map.getStyle().layers.find(l => l.type === "symbol");
+                        map.addLayer({
+                            id: "satellite", type: "raster", source: "satellite",
+                            layout: { visibility: "none" }
+                        }, labelsAbove ? labelsAbove.id : undefined);
+                        // Hillshade onder de labels leggen, zodat plaatsnamen leesbaar blijven
+                        const firstSymbol = map.getStyle().layers.find(l => l.type === "symbol");
+                        map.addLayer({
+                            id: "hillshade",
+                            type: "hillshade",
+                            source: "terrain-dem",
+                            paint: {
+                                "hillshade-exaggeration": 0.45,
+                                "hillshade-shadow-color": "#3b3b3b",
+                                "hillshade-highlight-color": "#ffffff"
+                            }
+                        }, firstSymbol ? firstSymbol.id : undefined);
+
+                        map.setTerrain({ source: "terrain-dem", exaggeration: 1.4 });
+                        map.addSource("route", {
+                            type: "geojson",
+                            data: { type: "FeatureCollection", features: segments }
+                        });
+                        map.addLayer({ id: "route-outline", type: "line", source: "route",
+                            layout: { "line-join": "round", "line-cap": "round" },
+                            paint: { "line-color": "#fff", "line-width": 8 } });
+                        map.addLayer({ id: "route-line", type: "line", source: "route",
+                            layout: { "line-join": "round", "line-cap": "round" },
+                            paint: {
+                                "line-color": ["case", ["get", "done"], "#999", "#e8501f"],
+                                "line-width": 4
+                            } });
+                    }
+                    // Stops op dezelfde locatie samenvoegen tot één marker (rondreis)
+                    const groups = new Map();
+                    points.forEach((p, i) => {
+                        const key = p.lat.toFixed(5) + "," + p.lng.toFixed(5);
+                        if (!groups.has(key)) groups.set(key, { lat: p.lat, lng: p.lng, name: p.name, visits: [] });
+                        groups.get(key).visits.push({ nr: i + 1, label: p.label, url: p.url, state: p.state });
+                    });
+
+                    groups.forEach(g => {
+                        // kleur: eerstvolgende bezoek dat nog niet voorbij is, anders grijs
+                        const upcoming = g.visits.find(v => v.state !== "past");
+                        const state = upcoming ? upcoming.state : "past";
+
+                        const pin = document.createElement("div");
+                        pin.className = "map-pin " + state;
+                        pin.textContent = g.visits.map(v => v.nr).join("·");
+
+                        const box = document.createElement("div");
+                        const title = document.createElement("strong");
+                        title.textContent = g.name;
+                        box.append(title);
+                        g.visits.forEach(v => {
+                            const link = document.createElement("a");
+                            link.href = v.url;
+                            link.textContent = v.label;
+                            box.append(document.createElement("br"), link);
+                        });
+
+                        new maplibregl.Marker({ element: pin })
+                            .setLngLat([g.lng, g.lat])
+                            .setPopup(new maplibregl.Popup({ offset: 16 }).setDOMContent(box))
+                            .addTo(map);
+                    });
+
+                    const bounds = new maplibregl.LngLatBounds();
+                    coords.forEach(c => bounds.extend(c));
+                    map.fitBounds(bounds, { padding: 70, pitch: 60, bearing: -20, maxZoom: 11, duration: 0 });
+
+                    // ── Vlieg langs de route ──
+                    const flyBtn = document.getElementById("map-fly");
+                    const flyLabel = flyBtn.innerHTML;
+                    let flyId = 0;
+
+                    const headingTo = (a, b) => {
+                        const r = Math.PI / 180, dl = (b.lng - a.lng) * r;
+                        const y = Math.sin(dl) * Math.cos(b.lat * r);
+                        const x = Math.cos(a.lat * r) * Math.sin(b.lat * r)
+                                - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos(dl);
+                        return Math.atan2(y, x) / r;
+                    };
+                    const flyTo = (opts) => new Promise(resolve => {
+                        const t = setTimeout(resolve, opts.duration + 1000); // vangnet
+                        map.once("moveend", () => { clearTimeout(t); resolve(); });
+                        map.flyTo({ ...opts, essential: true });
+                    });
+                    const fitAll = (duration) =>
+                        map.fitBounds(bounds, { padding: 70, pitch: 60, bearing: -20, maxZoom: 11, duration });
+
+                    function stopFly() {
+                        flyId++;
+                        map.stop();
+                        flyBtn.innerHTML = flyLabel;
+                    }
+
+                    async function flyRoute() {
+                        const id = ++flyId;
+                        flyBtn.innerHTML = "&#9632; {% trans 'Stop' %}";
+                        for (let i = 0; i < points.length; i++) {
+                            if (id !== flyId) return;
+                            const p = points[i];
+                            const bearing = i < points.length - 1 ? headingTo(p, points[i + 1]) : map.getBearing();
+                            await flyTo({ center: [p.lng, p.lat], zoom: 11.5, pitch: 65, bearing, duration: 4500 });
+                            if (id !== flyId) return;
+                            await new Promise(r => setTimeout(r, 700));
+                        }
+                        if (id !== flyId) return;
+                        await flyTo({ center: map.getCenter(), zoom: map.getZoom(), duration: 1 });
+                        fitAll(2500);
+                        flyBtn.innerHTML = flyLabel;
+                    }
+
+                    flyBtn.onclick = () => (flyBtn.innerHTML === flyLabel ? flyRoute() : stopFly());
+                    document.getElementById("map-overview").onclick = () => { stopFly(); fitAll(1500); };
+
+                    // ── Satelliet aan/uit (onthouden in de browser) ──
+                    const satBtn = document.getElementById("map-sat");
+                    const satLabel = satBtn.innerHTML;
+                    const SAT_KEY = "tripmap-satellite";
+
+                    function applySatellite(on) {
+                        map.setLayoutProperty("satellite", "visibility", on ? "visible" : "none");
+                        map.setPaintProperty("hillshade", "hillshade-exaggeration", on ? 0.2 : 0.45);
+                        satBtn.innerHTML = on ? "&#128506; {% trans 'Map' %}" : satLabel;
+                    }
+
+                    let satOn = false;
+                    try { satOn = localStorage.getItem(SAT_KEY) === "1"; } catch (e) {}
+                    applySatellite(satOn);
+
+                    satBtn.onclick = () => {
+                        satOn = !satOn;
+                        applySatellite(satOn);
+                        try { localStorage.setItem(SAT_KEY, satOn ? "1" : "0"); } catch (e) {}
+                    };
+                });
+            })();
+            </script>
+
     {% else %}
         <ul id="dayprogram-list" class="dayprogram-list">
             {% for day_program in dayprograms %}
-                <li class="dayprogram-item 
+                <li class="dayprogram-item
                            {% if day_program.tripdate|date:'Y-m-d' == today|date:'Y-m-d' %}today{% endif %}
-                           {% if day_program.tripdate|date:'Y-m-d' < today|date:'Y-m-d' %}gray{% endif %}" 
+                           {% if day_program.tripdate|date:'Y-m-d' < today|date:'Y-m-d' %}gray{% endif %}"
                     data-id="{{ day_program.id }}">
                     <a href="{% url 'tripapp:dayprogram_detail' day_program.id %}" class="tripdetail">
                         {{ day_program.dayprogramnumber }}&nbsp;
@@ -376,7 +607,7 @@
 
 
 
-        {% endif %}  
+        {% endif %}
 
         {% if view_mode == "day" %}
             <a href="?view=daynight" class="fab" title="DayNight">&#127769;</a>
@@ -384,18 +615,19 @@
             <a href="?view=dayvibe" class="fab" title="Vibe">&#127775;</a>
         {% elif view_mode == "dayvibe" %}
             <a href="?view=focus" class="fab" title="Focus">&#128204;</a>
+        {% elif view_mode == "focus" %}
+            <a href="?view=map" class="fab" title="Map">&#128506;</a>
         {% else %}
             <a href="?view=day" class="fab" title="Day">&#9776;</a>
-        {% endif %}                
-        
-        
+        {% endif %}
+
     <br />
     </div>
     </div>
 
     <form style="display:none;">
         {% csrf_token %}
-    </form>    
+    </form>
 
 
 <script>
@@ -425,7 +657,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function handleDragEnd(e) {
         e.target.classList.remove('dragging');
-        saveOrder(); 
+        saveOrder();
     }
 
     function getDragAfterElement(container, y) {
@@ -491,7 +723,7 @@ document.addEventListener("DOMContentLoaded", function () {
         item.addEventListener('touchend', () => {
             if (draggingEl) {
                 draggingEl.classList.remove('dragging');
-                saveOrder(); 
+                saveOrder();
             }
             draggingEl = null;
         });

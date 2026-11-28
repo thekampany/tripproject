@@ -339,6 +339,44 @@ def trip_detail(request, slug):
 
     view_mode = request.GET.get('view', default_view)
 
+    map_points = []
+    if view_mode == "map":
+        for dp in dayprograms:
+            bed = dp.bed_point
+            if not bed:
+                continue
+
+            # Zelfde bed op opeenvolgende dagen: samenvoegen tot één stop
+            if map_points and map_points[-1]["id"] == bed.id:
+                map_points[-1]["last_day"] = dp.dayprogramnumber
+                map_points[-1]["last_date"] = dp.tripdate
+                continue
+
+            map_points.append({
+                "id": bed.id,
+                "name": bed.name,
+                "lat": bed.latitude,
+                "lng": bed.longitude,
+                "first_day": dp.dayprogramnumber,
+                "last_day": dp.dayprogramnumber,
+                "first_date": dp.tripdate,
+                "last_date": dp.tripdate,
+                "url": reverse("tripapp:dayprogram_detail", args=[dp.id]),
+            })
+
+        for p in map_points:
+            p["label"] = (
+                f"Day {p['first_day']}" if p["first_day"] == p["last_day"]
+                else f"Days {p['first_day']}–{p['last_day']}"
+            )
+            if p["last_date"] < today:
+                p["state"] = "past"
+            elif p["first_date"] <= today:
+                p["state"] = "today"
+            else:
+                p["state"] = "future"
+            del p["first_date"], p["last_date"]
+
     return render(request, 'tripapp/trip_detail.html', {
         'trip': trip,
         'dayprograms': dayprograms,
@@ -352,6 +390,7 @@ def trip_detail(request, slug):
         'vibe_days': vibe_days,
         'focus_days': focus_days,
         'trip_ended': trip_ended,
+        'map_points': map_points,
     })
 
 @login_required

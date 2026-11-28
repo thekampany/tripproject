@@ -41,6 +41,7 @@ class UserProfile(models.Model):
             ('daynight', 'Day and Night location'),
             ('dayvibe', 'Day Vibe'),
             ('focus', 'Focus (Today & Upcoming)'),
+            ('map', 'Map (Birdsview)'),
         ],
         default='osm',
         help_text="Preferred itinerary view"
