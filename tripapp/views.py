@@ -366,8 +366,8 @@ def trip_detail(request, slug):
 
         for p in map_points:
             p["label"] = (
-                f"Day {p['first_day']}" if p["first_day"] == p["last_day"]
-                else f"Days {p['first_day']}–{p['last_day']}"
+                _("Day %(n)s") % {"n": p["first_day"]} if p["first_day"] == p["last_day"]
+                else _("Days %(a)s–%(b)s") % {"a": p["first_day"], "b": p["last_day"]}
             )
             if p["last_date"] < today:
                 p["state"] = "past"

@@ -131,6 +131,13 @@
     <p>{% trans "Do not share these links: whoever has them can see your travel planning." %}</p>
   </div>
 </details>
+<p>&nbsp;</p>
+<div class="mt-3 mb-4">
+    <a href="{% url 'tripapp:trip_list' %}"
+       onclick="if (history.length > 1) { history.back(); return false; }">
+        <i class="bi bi-arrow-left"></i> {% trans "Back" %}
+    </a>
+</div>
 {% endblock %}
 
 {% block extra_js %}

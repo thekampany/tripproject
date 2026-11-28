@@ -401,8 +401,8 @@
                 const el = document.getElementById("trip-map");
                 if (!points.length) {
                     el.outerHTML = '<div class="alert alert-secondary" style="text-align:center">{% trans "No locations with coordinates yet." %}</div>';
-                    return;
                     el.parentElement.outerHTML = '<div class="alert alert-secondary" style="text-align:center">{% trans "No bed points yet." %}</div>';
+                    return;
                 }
 
                 const map = new maplibregl.Map({
@@ -417,7 +417,6 @@
                     const coords = points.map(p => [p.lng, p.lat]);
 
                     if (coords.length > 1) {
-                        // Eén lijnstuk per etappe, zodat elk stuk zijn eigen kleur kan krijgen
                         const segments = [];
                         for (let i = 1; i < points.length; i++) {
                             segments.push({
@@ -426,7 +425,6 @@
                                 geometry: { type: "LineString", coordinates: [coords[i - 1], coords[i]] }
                             });
                         }
-                        // ── Hoogtedata, hillshade en 3D-terrein ──
                         map.addSource("terrain-dem", {
                             type: "raster-dem",
                             tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
@@ -435,7 +433,6 @@
                             maxzoom: 15,
                             attribution: "Terrain: Mapzen / AWS Terrain Tiles"
                         });
-                        // ── Satelliet (standaard verborgen) ──
                         map.addSource("satellite", {
                             type: "raster",
                             tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
@@ -448,7 +445,6 @@
                             id: "satellite", type: "raster", source: "satellite",
                             layout: { visibility: "none" }
                         }, labelsAbove ? labelsAbove.id : undefined);
-                        // Hillshade onder de labels leggen, zodat plaatsnamen leesbaar blijven
                         const firstSymbol = map.getStyle().layers.find(l => l.type === "symbol");
                         map.addLayer({
                             id: "hillshade",
@@ -476,7 +472,7 @@
                                 "line-width": 4
                             } });
                     }
-                    // Stops op dezelfde locatie samenvoegen tot één marker (rondreis)
+
                     const groups = new Map();
                     points.forEach((p, i) => {
                         const key = p.lat.toFixed(5) + "," + p.lng.toFixed(5);
@@ -485,7 +481,6 @@
                     });
 
                     groups.forEach(g => {
-                        // kleur: eerstvolgende bezoek dat nog niet voorbij is, anders grijs
                         const upcoming = g.visits.find(v => v.state !== "past");
                         const state = upcoming ? upcoming.state : "past";
 
@@ -514,7 +509,6 @@
                     coords.forEach(c => bounds.extend(c));
                     map.fitBounds(bounds, { padding: 70, pitch: 60, bearing: -20, maxZoom: 11, duration: 0 });
 
-                    // ── Vlieg langs de route ──
                     const flyBtn = document.getElementById("map-fly");
                     const flyLabel = flyBtn.innerHTML;
                     let flyId = 0;
@@ -560,7 +554,6 @@
                     flyBtn.onclick = () => (flyBtn.innerHTML === flyLabel ? flyRoute() : stopFly());
                     document.getElementById("map-overview").onclick = () => { stopFly(); fitAll(1500); };
 
-                    // ── Satelliet aan/uit (onthouden in de browser) ──
                     const satBtn = document.getElementById("map-sat");
                     const satLabel = satBtn.innerHTML;
                     const SAT_KEY = "tripmap-satellite";
