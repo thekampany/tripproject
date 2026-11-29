@@ -171,7 +171,7 @@ def generate_static_map(dayprogram, since=None):
                         simplified = gpx_points
 
                     polyline_str = "|".join(f"{lat},{lon}" for lat, lon in simplified)
-                    polyline_values.append(f"weight:1|color:green|{polyline_str}")
+                    polyline_values.append(f"weight:1|color:red|{polyline_str}")
 
     params = [("polyline", v) for v in polyline_values]
     if marker_values:
@@ -269,7 +269,7 @@ def generate_static_map_post(dayprogram, since=None):
                         simplified = gpx_points
 
                     polyline_str = "|".join(f"{lat},{lon}" for lat, lon in simplified)
-                    polyline_values.append(f"weight:4|color:green|{polyline_str}")
+                    polyline_values.append(f"weight:4|color:red|{polyline_str}")
 
     payload = {
         "basemap": "otm",

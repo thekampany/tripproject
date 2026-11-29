@@ -211,7 +211,7 @@
         #trip-map { height: 70vh; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-color); }
         .map-pin {
             min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box;
-            border-radius: 13px; background: #1b6ca8; color: #fff;
+            border-radius: 13px; background: #6f42c1; color: #fff;
             border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.5);
             display: flex; align-items: center; justify-content: center;
             font-size: 12px; font-weight: 600; white-space: nowrap;
@@ -219,8 +219,8 @@
         .map-pin.today { background: #C70039; }
         .map-pin.past  { background: #888; }
         .maplibregl-popup-content { background: #fff; color: #222; }
-        .maplibregl-popup-content a { color: #0b5ed7; text-decoration: underline; }
-        .maplibregl-popup-content a:hover { color: #084298; }
+        .maplibregl-popup-content a { color: #222 }
+        .maplibregl-popup-content a:hover { color: #444; text-decoration: underline;}
         .maplibregl-popup-close-button { color: #444; }
         .maplibregl-popup-anchor-top .maplibregl-popup-tip,
         .maplibregl-popup-anchor-top-left .maplibregl-popup-tip,
@@ -490,7 +490,7 @@
 
                         const box = document.createElement("div");
                         const title = document.createElement("strong");
-                        title.textContent = g.name;
+                        title.textContent = "🛏️ " + g.name;
                         box.append(title);
                         g.visits.forEach(v => {
                             const link = document.createElement("a");

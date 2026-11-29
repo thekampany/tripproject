@@ -5,7 +5,7 @@
 const COLORS = {
     route_start: '#28a745',
     route_end: '#dc3545',
-    accommodation: '#6f42c1',
+    accommodation: '#f1eafb',
     food: '#fd7e14',
     activity: '#007bff',
     location: '#6c757d',
