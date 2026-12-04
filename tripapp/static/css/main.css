@@ -429,57 +429,34 @@ a.navigation-link:hover {
   margin-right: 5px; 
 }
 
+/* Lightmode fab */
+:root {
+    --fab-bg: rgba(0, 0, 0, 0.08);
+    --fab-bg-hover: rgba(0, 0, 0, 0.15);
+    --fab-color: #222;
+    --fab-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
 
-.fab {
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    background-color: rgba(255, 255, 255, 0.4);
-    color: white;
-    font-size: 24px;
-    text-align: center;
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
-    transition: background-color 0.2s;
+/* Darkmode fab */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --fab-bg: rgba(255, 255, 255, 0.15);
+        --fab-bg-hover: rgba(255, 255, 255, 0.3);
+        --fab-color: white;
+        --fab-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+    }
 }
-.fab:hover {
-    background-color: rgba(255, 255, 255, 0.6);
-}
-.fab2 {
-    position: fixed;
-    bottom: 20px;
-    right: 80px;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    background-color: rgba(255, 255, 255, 0.4);
-    color: white;
-    font-size: 24px;
-    text-align: center;
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: none;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
-    transition: background-color 0.2s;
-}
+
+.fab,
+.fab2,
 .fab3 {
     position: fixed;
     bottom: 20px;
-    right: 140px;
     width: 56px;
     height: 56px;
     border-radius: 50%;
-    background-color: rgba(255, 255, 255, 0.4);
-    color: white;
+    background-color: var(--fab-bg);
+    color: var(--fab-color);
     font-size: 24px;
     text-align: center;
     text-decoration: none;
@@ -487,10 +464,28 @@ a.navigation-link:hover {
     align-items: center;
     justify-content: center;
     border: none;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    box-shadow: var(--fab-shadow);
     transition: background-color 0.2s;
 }
 
+.fab {
+    right: 20px;
+}
+
+.fab2 {
+    right: 80px;
+}
+
+.fab3 {
+    right: 140px;
+}
+
+/* Hover */
+.fab:hover,
+.fab2:hover,
+.fab3:hover {
+    background-color: var(--fab-bg-hover);
+}
 
 /* leaflet */
 .leaflet-popup-content {

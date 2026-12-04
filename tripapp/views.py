@@ -602,19 +602,21 @@ def dayprogram_detail(request, dayprogram_id):
             trip_date = dayprogram.tripdate
 
             # Open-Meteo API
-            base_url = (
-                f"https://api.open-meteo.com/v1/forecast?"
-                f"latitude={lat}&longitude={lon}"
-                f"&hourly=temperature_2m,weather_code"
-                f"&timezone=Europe%2FBerlin"
-                f"&start_date={trip_date}&end_date={trip_date}"
-            )
+            url = settings.OPEN_METEO_API_URL
 
+            params = {
+                'latitude': lat,
+                'longitude': lon,
+                'hourly': 'temperature_2m,weather_code',
+                'timezone': settings.OPEN_METEO_TIMEZONE,
+                'start_date': trip_date,
+                'end_date': trip_date,
+            }
             if settings.TEMPERATURE_UNIT == 'F':
-                base_url += "&temperature_unit=fahrenheit"
+                params['temperature_unit'] = 'fahrenheit'
 
             try:
-                response = requests.get(base_url, timeout=5)
+                response = requests.get(url, params=params, timeout=5)
                 if response.status_code == 200:
                     data = response.json()
                     times = data["hourly"]["time"]
@@ -3518,7 +3520,7 @@ def calculate_route(request):
                 from datetime import datetime, timezone
                 datetime_str = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
-            url = 'https://api.transitous.org/api/v5/plan'
+            url = settings.TRANSITOUS_API_URL
             params = {
                 'fromPlace': f'{start_lat},{start_lng}',
                 'toPlace': f'{end_lat},{end_lng}',
@@ -3590,7 +3592,7 @@ def calculate_route(request):
                     'error': 'OpenRouteService API key not configured in settings.py'
                 })
 
-            url = f'https://api.openrouteservice.org/v2/directions/{mode}/geojson'
+            url = f'{settings.OPENROUTESERVICE_API_URL}/{mode}/geojson'
             headers = {
                 'Authorization': api_key,
                 'Content-Type': 'application/json',
@@ -3802,7 +3804,6 @@ def save_route(request):
             'error': 'Error when saving route.'
         })
 
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 
 @require_POST
 def fetch_pois_overpass(request):
@@ -3832,7 +3833,7 @@ def fetch_pois_overpass(request):
 
     try:
         resp = requests.post(
-            OVERPASS_URL,
+            settings.OVERPASS_URL,
             data=query,
             timeout=15,
             headers={"User-Agent": "Trippanion/1.0"},
@@ -4579,13 +4580,16 @@ def address_search(request):
 
     try:
         response = requests.get(
-            'https://nominatim.openstreetmap.org/search',
-            params={'format': 'json', 'q': query},
-            headers={'User-Agent': 'Trippanion/1.0'},
+            settings.NOMINATIM_API_URL,
+            params={
+                'format': 'json',
+                'q': query,
+            },
+            headers={
+                'User-Agent': settings.NOMINATIM_USER_AGENT,
+            },
             timeout=5
         )
-        response.raise_for_status()
-
         #print(f"Nominatim status: {response.status_code}")
         #print(f"Nominatim response: {response.text[:200]}")
 
@@ -5051,7 +5055,7 @@ def add_flight(request, dayprogram_id):
 from datetime import datetime
 
 def _parse_airlabs_time(value):
-    """'2026-08-21 14:30' -> time(14, 30), of None."""
+    """'2026-08-21 14:30' -> time(14, 30), or None."""
     if not value:
         return None
     try:
@@ -5061,7 +5065,7 @@ def _parse_airlabs_time(value):
 
 def _lookup_flight(flight_iata):
     resp = requests.get(
-        'https://airlabs.co/api/v9/flight',
+        settings.AIRLABS_API_URL,
         params={'flight_iata': flight_iata, 'api_key': settings.AIRLABS_API_KEY},
         timeout=8,
     )

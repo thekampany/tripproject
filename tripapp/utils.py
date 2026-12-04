@@ -653,13 +653,23 @@ def get_travel_risk_alerts(country_iso, severity="High"):
     if cached is not None:
         return cached
 
-    url = (
-        "https://travelriskapi.com/api/v1/alerts"
-        f"?country_iso={country_iso}&severity={severity}"
-    )
-    headers = {
-        "x-api-key": settings.TRAVEL_RISK_API_KEY,
+    url = settings.TRAVEL_RISK_API_URL
+
+    params = {
+        'country_iso': country_iso,
+        'severity': severity,
     }
+
+    headers = {
+        'x-api-key': settings.TRAVEL_RISK_API_KEY,
+    }
+
+    response = requests.get(
+        url,
+        params=params,
+        headers=headers,
+        timeout=10
+    )
     print(url)
     try:
         response = requests.get(url, headers=headers, timeout=5)

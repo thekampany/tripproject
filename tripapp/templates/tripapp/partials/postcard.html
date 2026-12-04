@@ -1,0 +1,570 @@
+
+{% load static i18n %}
+
+<style>
+  @font-face {
+    font-family: "Nothing You Could Do";
+    src: url("{% static 'fonts/NothingYouCouldDo-Regular.ttf' %}") format("truetype");
+    font-display: swap;
+  }
+
+  /* ── Preview-overlay ───────────────────────────────────────────── */
+  .pc-overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.72);
+                display: none; align-items: center; justify-content: center; padding: 12px; }
+  .pc-overlay.open { display: flex; }
+  .pc-sheet { background: var(--bs-body-bg, #fff); color: var(--bs-body-color, #222);
+              border-radius: 16px; width: 100%; max-width: 420px; max-height: 96vh;
+              overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .pc-preview { position: relative; height: min(62vh, 540px); aspect-ratio: 9 / 16;
+                margin: 0 auto; border-radius: 12px; overflow: hidden;
+                background: rgba(128,128,128,.15); }
+  .pc-preview img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .pc-busy { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+             flex-direction: column; gap: 8px; background: rgba(255,255,255,.7); color: #222; font-size: 14px; }
+  .pc-busy[hidden] { display: none; }
+  .pc-thumbs { display: flex; gap: 6px; overflow-x: auto; padding: 2px; }
+  .pc-thumbs img { width: 48px; height: 48px; object-fit: cover; border-radius: 6px; flex: 0 0 auto;
+                   border: 2px solid transparent; cursor: pointer; }
+  .pc-thumbs img.active { border-color: #C70039; }
+  .pc-actions { display: flex; gap: 8px; }
+  .pc-actions .btn { flex: 1; }
+
+  /* ── De postcard zelf (360x640 css-px → 1080x1920 bij pixelRatio 3) ── */
+  .pc-offscreen { position: fixed; left: -10000px; top: 0; pointer-events: none; }
+  .pc-map { width: 360px; height: 640px; }
+  .pc-card { position: relative; width: 360px; height: 640px; overflow: hidden; background: #FAEEDA;
+             font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #2C2C2A; }
+  .pc-hand { font-family: "Nothing You Could Do", cursive; }
+  .pc-mapimg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .pc-mapimg:not([src]) { display: none; }
+
+  .pc-stamp { position: absolute; top: 44px; right: 12px; transform: rotate(-8deg); z-index: 3;}
+
+  .pc-polaroid {
+      position: absolute;
+      left: 62px;
+      top: 80px;
+      width: 235px;
+      background: #fff;
+      padding: 14px 14px 0;
+      transform: rotate(-3deg);
+      border: 1px solid #D3D1C7;
+      z-index: 2;
+  }
+
+  .pc-card.pc-lean .pc-polaroid {
+      top: 153px;
+  }
+  .pc-tape { position: absolute; top: -13px; left: 105px; width: 72px; height: 22px;
+             background: #EF9F27; opacity: .75; transform: rotate(2deg); }
+  .pc-photo { width: 207px; height: 207px; background: #FAC775; overflow: hidden;
+              display: flex; align-items: center; justify-content: center;
+              text-align: center; font-size: 22px; color: #854F0B; }
+  .pc-photo img { width: 100%; height: 100%; object-fit: cover; display: block; max-width: none; }
+  .pc-photo span { padding: 14px; line-height: 1.15; }
+  .pc-caption { height: 61px; display: flex; align-items: center; justify-content: center;
+                text-align: center; font-size: 20px; line-height: 1.1; padding: 0 4px; }
+
+  .pc-bottom { position: absolute; left: 22px; right: 22px; top: 486px; display: flex;
+               flex-direction: column; align-items: center; gap: 12px; }
+  .pc-vibes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .pc-vibes span { font-size: 15px; padding: 5px 13px; border-radius: 99px; }
+  .pc-poll { width: 100%; box-sizing: border-box; background: rgba(255,255,255,.95); border: 1px solid #D3D1C7;
+             border-radius: 12px; padding: 8px 12px; text-align: center; }
+  .pc-poll small { display: block; font-size: 12px; color: #5F5E5A; }
+  .pc-poll b { font-size: 16px; font-weight: 500; }
+  .pc-poll[hidden], .pc-vibes:empty { display: none; }
+
+  .pc-foot { position: absolute; left: 14px; right: 14px; bottom: 10px; display: flex;
+             justify-content: space-between; align-items: center; font-size: 11px; }
+  .pc-foot span, .pc-foot b { padding: 3px 9px; border-radius: 99px; background: rgba(255,255,255,.9); }
+  .pc-foot span { color: #5F5E5A; }
+  .pc-foot b { font-weight: 500; font-size: 13px; }
+</style>
+
+<div id="pc-root"
+     data-url="{% url 'tripapp:dayprogram_postcard_data' dayprogram.id %}"
+     data-lang="{{ LANGUAGE_CODE|default:'nl' }}"
+     data-font-url="{% static 'fonts/NothingYouCouldDo-Regular.ttf' %}"
+     data-t-day="{% trans 'Day' %}"
+     data-t-failed="{% trans 'Could not create the postcard.' %}"
+     data-t-unsupported="{% trans 'Sharing is not supported on this device.' %}">
+
+    <button type="button" id="pc-open" class="fab2"
+            title="{% trans 'Postcard' %}"
+            aria-label="{% trans 'Postcard' %}">
+    <i class="bi bi-postcard"></i>
+    </button>
+  <!-- Preview -->
+  <div id="pc-overlay" class="pc-overlay" role="dialog" aria-modal="true">
+    <div class="pc-sheet">
+      <div class="pc-preview">
+        <img id="pc-preview" alt="" hidden>
+        <div id="pc-busy" class="pc-busy">
+          <div class="spinner-border" role="status"></div>
+          <span id="pc-busy-text">{% trans "Making your postcard…" %}</span>
+        </div>
+      </div>
+      <div id="pc-thumbs" class="pc-thumbs" hidden></div>
+      <div class="pc-actions">
+        <button type="button" id="pc-close" class="btn btn-outline-secondary">{% trans "Close" %}</button>
+        <button type="button" id="pc-share" class="btn btn-primary" disabled>
+          <i class="bi bi-share"></i> {% trans "Share" %}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pc-offscreen" aria-hidden="true">
+    <div id="pc-map" class="pc-map"></div>
+    <div id="pc-card" class="pc-card">
+      <img id="pc-mapimg" class="pc-mapimg" alt="">
+
+      <svg class="pc-stamp" viewBox="0 0 130 80" width="180" height="111">
+        <g stroke="#712B13" stroke-width="1.6" fill="none" opacity=".75" stroke-linecap="round">
+          <path d="M2 28 q7 -6 13 0 t13 0 t13 0 t13 0"/>
+          <path d="M2 40 q7 -6 13 0 t13 0 t13 0 t13 0"/>
+          <path d="M2 52 q7 -6 13 0 t13 0 t13 0 t13 0"/>
+          <circle cx="92" cy="40" r="34" stroke-width="2"/>
+          <circle cx="92" cy="40" r="28" stroke-width="1"/>
+        </g>
+        <g fill="#712B13" opacity=".8" text-anchor="middle">
+          <text id="pc-st-place" x="92" y="32" font-size="9" letter-spacing="1"></text>
+          <text id="pc-st-day" x="92" y="46" font-size="12" font-weight="500"></text>
+          <text id="pc-st-year" x="92" y="58" font-size="9" letter-spacing="1"></text>
+        </g>
+      </svg>
+
+      <div class="pc-polaroid">
+        <div class="pc-tape"></div>
+        <div id="pc-photo" class="pc-photo pc-hand"></div>
+        <div id="pc-caption" class="pc-caption pc-hand"></div>
+      </div>
+
+      <div class="pc-bottom">
+        <div id="pc-vibes" class="pc-vibes"></div>
+        <div id="pc-poll" class="pc-poll" hidden></div>
+      </div>
+
+      <div class="pc-foot"><span>© OpenFreeMap · OpenStreetMap</span><b>trippanion</b></div>
+    </div>
+  </div>
+</div>
+
+{% verbatim %}
+<script>
+(function () {
+  'use strict';
+  const root = document.getElementById('pc-root');
+  if (!root) return;
+
+  // ── Instellingen ────────────────────────────────────────────────────────
+  const MAPLIBRE_JS   = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+  const MAPLIBRE_CSS  = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';
+  const HTML_TO_IMAGE = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
+  const MAP_TO_IMAGE  = 'https://unpkg.com/maplibre-gl-map-to-image@1.2.0/dist/maplibre-gl-map-to-image.esm.js';
+  const MAP_STYLE     = 'https://tiles.versatiles.org/assets/styles/colorful/style.json';
+  const USE_MAP_TO_IMAGE = false;   // true = eerst de library proberen, val terug op canvas-capture
+  const PIXEL_RATIO   = 3;          // 360x640 css-px → 1080x1920
+  const FONT          = '"Nothing You Could Do"';
+  const PILLS = [['#F5C4B3', '#712B13'], ['#CECBF6', '#3C3489'], ['#9FE1CB', '#085041'], ['#FAC775', '#633806']];
+
+  const $ = (id) => document.getElementById(id);
+  const t = {
+    day: root.dataset.tDay, failed: root.dataset.tFailed, unsupported: root.dataset.tUnsupported,
+  };
+  const state = { data: null, blob: null, previewUrl: null, hero: 0, mapUrl: null, photoCache: {} };
+
+  // ── Helpers ─────────────────────────────────────────────────────────────
+  const loaded = {};
+  function loadScript(src) {
+    return (loaded[src] ||= new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = src; s.onload = res; s.onerror = () => rej(new Error('Kon ' + src + ' niet laden'));
+      document.head.appendChild(s);
+    }));
+  }
+  function loadCss(href) {
+    return (loaded[href] ||= new Promise((res) => {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet'; l.href = href; l.onload = res; l.onerror = res;
+      document.head.appendChild(l);
+    }));
+  }
+  async function ensureLibs() {
+    await Promise.all([loadCss(MAPLIBRE_CSS), loadScript(MAPLIBRE_JS), loadScript(HTML_TO_IMAGE)]);
+  }
+  function toDataUrl(url) {
+    return fetch(url, { credentials: 'same-origin' })
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+      .then((b) => new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(b);
+      }));
+  }
+  async function setImg(img, src) {
+      if (!src) {
+          img.removeAttribute('src');
+          return;
+      }
+
+      img.onerror = () => {
+          console.warn('[postcard] Kaartafbeelding kon niet worden geladen.');
+          img.removeAttribute('src');
+      };
+
+      img.src = src;
+
+      try {
+          await img.decode();
+      } catch (e) {
+          console.warn('[postcard] Kaartafbeelding decode mislukt:', e);
+          img.removeAttribute('src');
+      }
+  }
+  function busy(on, text) {
+    $('pc-busy').hidden = !on;
+    if (text) $('pc-busy-text').textContent = text;
+  }
+
+  let fontCssPromise = null;
+  function fontEmbedCss() {
+    return (fontCssPromise ||= toDataUrl(root.dataset.fontUrl)
+      .then((d) => '@font-face{font-family:' + FONT + ';src:url(' + d + ') format("truetype");}')
+      .catch((e) => { console.warn('Lettertype niet in te sluiten:', e); return ''; }));
+  }
+
+  // ── map → image ──────────────────────────────────────────────────
+  async function captureMap(points, locations, lean) {
+
+    const initialCoords = (locations && locations.length)
+    ? [Number(locations[0].lng), Number(locations[0].lat)]
+    : [Number(points[0].lng), Number(points[0].lat)];
+
+    const map = new maplibregl.Map({
+      container: 'pc-map',
+      style: MAP_STYLE,
+      interactive: false,
+      attributionControl: false,
+      preserveDrawingBuffer: true,
+      pixelRatio: PIXEL_RATIO,
+      fadeDuration: 0,
+
+      center: initialCoords,
+      zoom: 12,
+
+      // Bird's-eye view
+      pitch: 55,
+      bearing: -20,
+      maxPitch: 85
+    });
+    try {
+      await new Promise((res) => { map.once('load', res); setTimeout(res, 15000); });
+      // ── Subtle topographic hillshade ──────────────────────────────
+      map.addSource('pc-terrain-dem', {
+        type: 'raster-dem',
+        url: 'https://demotiles.maplibre.org/terrain-tiles/tiles.json',
+        tileSize: 256
+      });
+
+      // Plaats hillshade boven de landvlakken,
+      // maar onder wegen en plaatsnamen.
+      const firstOverlay = map.getStyle().layers.find(
+        layer => layer.type === 'line' || layer.type === 'symbol'
+      );
+
+      map.addLayer({
+        id: 'pc-hillshade',
+        type: 'hillshade',
+        source: 'pc-terrain-dem',
+        paint: {
+          'hillshade-exaggeration': 0.28,
+          'hillshade-illumination-direction': 315,
+          'hillshade-shadow-color': '#75664F',
+          'hillshade-highlight-color': '#FFFFFF',
+          'hillshade-accent-color': '#8B806D'
+        }
+      });
+      const coords = points.map((p) => [p.lng, p.lat]);
+      // ── GPS-route ─────────────────────────────────────────────────────
+      const routeCoords = (locations || [])
+        .filter(p => p.lat != null && p.lng != null)
+        .map(p => [Number(p.lng), Number(p.lat)]);
+
+      if (routeCoords.length > 1) {
+        map.addSource('pc-route', {
+          type: 'geojson',
+          data: {
+            type: 'Feature',
+            properties: {},
+            geometry: {
+              type: 'LineString',
+              coordinates: routeCoords
+            }
+          }
+        });
+
+        // Witte rand voor betere zichtbaarheid
+        map.addLayer({
+          id: 'pc-route-casing',
+          type: 'line',
+          source: 'pc-route',
+          layout: {
+            'line-join': 'round',
+            'line-cap': 'round'
+          },
+          paint: {
+            'line-color': '#ffffff',
+            'line-width': 7,
+            'line-opacity': 0.9
+          }
+        });
+
+        map.addLayer({
+          id: 'pc-route-line',
+          type: 'line',
+          source: 'pc-route',
+          layout: {
+            'line-join': 'round',
+            'line-cap': 'round'
+          },
+          paint: {
+            'line-color': '#185FA5',
+            'line-width': 3.5,
+            'line-opacity': 0.9
+          }
+        });
+      }
+      map.addSource('pc-pts', { type: 'geojson', data: { type: 'FeatureCollection',
+        features: points.map((p, i) => ({ type: 'Feature',
+          properties: { n: String(i + 1), bed: p.type === 'bed' },
+          geometry: { type: 'Point', coordinates: [p.lng, p.lat] } })) } });
+      map.addLayer({ id: 'pc-pts-circle', type: 'circle', source: 'pc-pts',
+        paint: { 'circle-radius': 13, 'circle-stroke-width': 3, 'circle-stroke-color': '#ffffff',
+                 'circle-color': ['case', ['get', 'bed'], '#993C1D', '#185FA5'] } });
+      map.addLayer({ id: 'pc-pts-num', type: 'symbol', source: 'pc-pts',
+        layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 13,
+                  'text-allow-overlap': true, 'text-ignore-placement': true },
+        paint: { 'text-color': '#ffffff' } });
+
+      const allCoords = [
+        ...routeCoords,
+        ...points.map(p => [Number(p.lng), Number(p.lat)])
+      ];
+
+      if (!allCoords.length) {
+          throw new Error('No valid coordinates for map.');
+      }
+      const b = new maplibregl.LngLatBounds(
+        allCoords[0],
+        allCoords[0]
+      );
+
+      allCoords.forEach(c => b.extend(c));
+      map.fitBounds(b, {
+          padding: {
+              top: 280,
+              bottom: lean ? 420 : 480,
+              left: 35,
+              right: 35
+          },
+          maxZoom: 16,
+          pitch: 55,
+          bearing: -20,
+          duration: 0
+      });
+      await new Promise((res) => { map.once('idle', res); setTimeout(res, 15000); });
+
+      let url = null;
+      if (USE_MAP_TO_IMAGE) {
+        try {
+          const { toElement } = await import(MAP_TO_IMAGE);
+          await toElement(map, { targetImageId: 'pc-mapimg', hideAllControls: true, coverEdits: true });
+          url = $('pc-mapimg').src || null;
+        } catch (e) { console.warn('maplibre-gl-map-to-image faalde, val terug op canvas:', e); }
+      }
+      return url || map.getCanvas().toDataURL('image/jpeg', 0.92);
+    } finally {
+      map.remove();
+    }
+  }
+
+  async function fillCard(data, heroDataUrl) {
+    const lang = root.dataset.lang || 'nl';
+    const d = new Date(data.date + 'T12:00:00');
+    const fmt = (o) => new Intl.DateTimeFormat(lang, o).format(d);
+
+    $('pc-st-place').textContent = (data.place || '').toUpperCase().slice(0, 11);
+    $('pc-st-day').textContent = d.getDate() + ' ' + fmt({ month: 'short' }).replace('.', '').toUpperCase();
+    $('pc-st-year').textContent = d.getFullYear();
+    $('pc-caption').textContent = data.caption || data.tripName;
+
+    const photo = $('pc-photo');
+    photo.textContent = '';
+    if (heroDataUrl) {
+      const img = new Image();
+      img.alt = ''; img.src = heroDataUrl;
+      photo.appendChild(img);
+      try { await img.decode(); } catch (e) { console.warn('photo could not be decoded:', e); }
+    } else {
+      const s = document.createElement('span');
+      s.textContent = data.caption || data.tripName;
+      photo.appendChild(s);
+    }
+
+    const vibes = $('pc-vibes');
+    vibes.textContent = '';
+    data.vibes.forEach((v, i) => {
+      const [bg, fg] = PILLS[i % PILLS.length];
+      const s = document.createElement('span');
+      s.textContent = v.emoji + (v.name ? ' ' + v.name : '');
+      s.style.background = bg; s.style.color = fg;
+      s.style.transform = 'rotate(' + [-3, 2, -2, 3][i % 4] + 'deg)';
+      vibes.appendChild(s);
+    });
+
+    const poll = $('pc-poll');
+    if (data.poll) {
+      poll.textContent = '';
+      const q = document.createElement('small'); q.textContent = data.poll.question;
+      const w = document.createElement('b');
+      w.textContent = data.poll.winners.join(' / ') + ' · ' + data.poll.votes + '/' + data.poll.total;
+      poll.append(q, w);
+      poll.hidden = false;
+    } else {
+      poll.hidden = true;
+    }
+
+    $('pc-card').classList.toggle('pc-lean', !data.vibes.length && !data.poll);
+  }
+
+  async function renderPng() {
+    await document.fonts.load('20px ' + FONT);
+    const node = $('pc-card');
+    const opts = { pixelRatio: PIXEL_RATIO, width: 360, height: 640,
+                   fontEmbedCSS: await fontEmbedCss(), skipFonts: true };
+    await htmlToImage.toBlob(node, opts);        // eerste run "warmt" fonts/foto's op (Safari)
+    return htmlToImage.toBlob(node, opts);
+  }
+
+  function showPreview(blob) {
+    if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+    state.blob = blob;
+    state.previewUrl = URL.createObjectURL(blob);
+    const img = $('pc-preview');
+    img.src = state.previewUrl; img.hidden = false;
+    $('pc-share').disabled = false;
+  }
+
+  async function heroUrl(idx) {
+    const p = state.data.photos[idx];
+    if (!p) return null;
+    if (!state.photoCache[p.id]) {
+      try { state.photoCache[p.id] = await toDataUrl(p.url); }
+      catch (e) { console.warn('Foto niet geladen (CORS bij externe media-opslag?):', e); return null; }
+    }
+    return state.photoCache[p.id];
+  }
+
+  function buildThumbs() {
+    const box = $('pc-thumbs');
+    box.textContent = '';
+    if (state.data.photos.length < 2) { box.hidden = true; return; }
+    state.data.photos.forEach((p, i) => {
+      const img = document.createElement('img');
+      img.src = p.url; img.alt = ''; img.loading = 'lazy';
+      if (i === state.hero) img.classList.add('active');
+      img.onclick = () => chooseHero(i);
+      box.appendChild(img);
+    });
+    box.hidden = false;
+  }
+
+  async function chooseHero(i) {
+    if (i === state.hero) return;
+    state.hero = i;
+    [...$('pc-thumbs').children].forEach((el, k) => el.classList.toggle('active', k === i));
+    busy(true); $('pc-share').disabled = true;
+    try {
+      await fillCard(state.data, await heroUrl(i));
+      showPreview(await renderPng());
+    } catch (e) { console.error(e); alert(t.failed); }
+    busy(false);
+  }
+
+  // ── Flow ────────────────────────────────────────────────────────────────
+  async function openPostcard() {
+    $('pc-overlay').classList.add('open');
+    if (state.blob) return;                      // al eerder gemaakt
+    busy(true); $('pc-share').disabled = true;
+    try {
+      await ensureLibs();
+      const res = await fetch(root.dataset.url, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      state.data = await res.json();
+
+      const lean = !state.data.vibes.length && !state.data.poll;
+      const points = Array.isArray(state.data.points)
+          ? state.data.points.filter(p =>
+              Number.isFinite(Number(p.lng)) &&
+              Number.isFinite(Number(p.lat))
+          )
+          : [];
+
+      const locations = Array.isArray(state.data.locations)
+          ? state.data.locations.filter(p =>
+              Number.isFinite(Number(p.lng)) &&
+              Number.isFinite(Number(p.lat))
+          )
+          : [];
+
+      if (points.length > 0 || locations.length > 0) {
+          try {
+              state.mapUrl = await captureMap(points, locations, lean);
+              await setImg($('pc-mapimg'), state.mapUrl);
+          } catch (e) {
+              console.warn('[postcard] Kaart kon niet worden gemaakt:', e);
+              state.mapUrl = null;
+              $('pc-mapimg').removeAttribute('src');
+          }
+      } else {
+          state.mapUrl = null;
+          $('pc-mapimg').removeAttribute('src');
+      }
+
+      state.hero = 0;
+      const hero = await heroUrl(0);
+      console.info('[postcard]', { fotos: state.data.photos.length, heroGeladen: !!hero,
+        punten: state.data.points.length, vibes: state.data.vibes.length, poll: !!state.data.poll });
+      await fillCard(state.data, hero);
+      buildThumbs();
+      showPreview(await renderPng());
+    } catch (e) {
+      console.error(e);
+      alert(t.failed);
+      closePostcard();
+    }
+    busy(false);
+  }
+
+  function closePostcard() { $('pc-overlay').classList.remove('open'); }
+
+  async function sharePostcard() {
+    if (!state.blob) return;
+    const file = new File([state.blob], 'trippanion-dag-' + state.data.dayNumber + '.png', { type: 'image/png' });
+    if (!(navigator.canShare && navigator.canShare({ files: [file] }))) { alert(t.unsupported); return; }
+    try {
+      await navigator.share({ files: [file], title: state.data.tripName + ' · ' + t.day + ' ' + state.data.dayNumber });
+    } catch (e) {
+      if (e.name !== 'AbortError') console.error(e);
+    }
+  }
+
+  $('pc-open').addEventListener('click', openPostcard);
+  $('pc-close').addEventListener('click', closePostcard);
+  $('pc-share').addEventListener('click', sharePostcard);
+  $('pc-overlay').addEventListener('click', (e) => { if (e.target.id === 'pc-overlay') closePostcard(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePostcard(); });
+})();
+</script>
+{% endverbatim %}

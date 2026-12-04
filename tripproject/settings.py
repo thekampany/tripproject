@@ -28,16 +28,29 @@ UNSPLASH_ACCESS_KEY = os.getenv('UNSPLASH_ACCESS_KEY')
 STATICMAPS_URL = os.getenv('STATICMAPS_URL')
 STATICMAPS_API_KEY = os.getenv('STATICMAPS_API_KEY')
 
+OPEN_METEO_API_URL = 'https://api.open-meteo.com/v1/forecast'
+OPEN_METEO_TIMEZONE = 'Europe/Berlin'
+
+TRANSITOUS_API_URL = 'https://api.transitous.org/api/v5/plan'
+
 OPENROUTESERVICE_API_KEY = os.getenv('OPENROUTESERVICE_API_KEY')
+OPENROUTESERVICE_API_URL = 'https://api.heigit.org/openrouteservice/v2/directions'
+
 DISTANCE_UNIT = os.getenv('DISTANCE_UNIT')
+
+OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+NOMINATIM_API_URL = 'https://nominatim.openstreetmap.org/search'
+NOMINATIM_USER_AGENT = 'Trippanion/1.0'
 
 OLLAMA_URL = os.getenv('OLLAMA_URL')
 OLLAMA_MODEL = os.getenv('OLLAMA_MODEL')
 OLLAMA_API_KEY = os.getenv('OLLAMA_API_KEY')
 
 TRAVEL_RISK_API_KEY = os.getenv('TRAVEL_RISK_API_KEY')
+TRAVEL_RISK_API_URL = 'https://travelriskapi.com/api/v1/alerts'
 
 AIRLABS_API_KEY = os.getenv('AIRLABS_API_KEY')
+AIRLABS_API_URL = 'https://airlabs.co/api/v9/flight'
 
 CARTO_API_KEY = os.getenv('CARTO_API_KEY')
 
@@ -180,7 +193,7 @@ USE_TZ = True
 
 
 LOCALE_PATHS = [
-    BASE_DIR / 'locale',  
+    BASE_DIR / 'locale',
 ]
 
 

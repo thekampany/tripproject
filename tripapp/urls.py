@@ -4,6 +4,7 @@ from django.contrib.auth.views import LoginView,LogoutView
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from rest_framework.routers import DefaultRouter
+from .views_postcard import dayprogram_postcard_data
 
 app_name = 'tripapp'
 
@@ -84,6 +85,7 @@ urlpatterns = [
     path('dayprogram/<int:dayprogram_id>/scheduled-item/<int:scheduled_item_id>/delete/', views.delete_scheduled_item, name='delete_scheduled_item'),
     path('dayprogram/<int:dayprogram_id>/vibe/', views.set_day_vibe, name='set_day_vibe'),
     path('dayprogram/<int:dayprogram_id>/add-flight/', views.add_flight, name='add_flight'),
+    path("dayprogram/<int:dayprogram_id>/postcard.json",dayprogram_postcard_data,name="dayprogram_postcard_data"),
     path('scheduled-item/<int:scheduled_item_id>/refresh-flight/', views.refresh_flight_status, name='refresh_flight_status'),
     path('question/<int:question_id>/edit/', views.edit_question, name='edit_question'),
     path('badges/', views.badge_list, name='badge_list'),

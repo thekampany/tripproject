@@ -7,7 +7,7 @@
 <head>
     <title>{{ dayprogram.trip.name }} - {{ dayprogram.date }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>    
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha384-vtXRMe3mGCbOeY7l30aIg8H9p3GdeSe4IFlP6G8JMa7o7lXvnz3GFKzPxzJdPfGK" crossorigin="anonymous"></script>
     <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
@@ -17,9 +17,9 @@
     <link rel="stylesheet" href="{% static 'css/trip_menu.css' %}">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <style>
-    html,body { 
+    html,body {
       {% if dayprogram.trip.image %}
-      background: url('{{ dayprogram.trip.image.url }}') no-repeat center center fixed; 
+      background: url('{{ dayprogram.trip.image.url }}') no-repeat center center fixed;
       -webkit-background-size: cover;
       -moz-background-size: cover;
       -o-background-size: cover;
@@ -29,25 +29,25 @@
 
     .dayprogramcard-container {
         display: flex;
-        flex-wrap: wrap; 
-        gap: 16px; 
+        flex-wrap: wrap;
+        gap: 16px;
     }
 
     .dayprogramcard {
-        border: 1px solid #ccc; 
-        border-radius: 8px; 
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); 
-        padding: 16px; 
+        border: 1px solid #ccc;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        padding: 16px;
         min-width: 300px;
-        max-width: 100%; 
-        flex: 1; 
+        max-width: 100%;
+        flex: 1;
     }
 
     .dayprogramcard-title {
         color: gray;
         font-weight: bold;
         display: block;
-        margin-bottom: 8px; 
+        margin-bottom: 8px;
     }
     .scheduled-item-card {
         border: 1px solid #ccc;
@@ -68,7 +68,7 @@
     .photo-frame {
         position: relative;
         width: 100%;
-        height: 400px; 
+        height: 400px;
         display: flex;
         justify-content: left;
         align-items: center;
@@ -83,8 +83,8 @@
         object-fit: cover;
         object-position: center center;
         display: none;
-        box-shadow: 0 6px 20px rgba(0,0,0,0.6); 
-        border-radius: 6px; 
+        box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+        border-radius: 6px;
     }
 
     .photo-frame img.active {
@@ -106,20 +106,20 @@
     }
 
     .like-buttons {
-        text-align: right; 
+        text-align: right;
     }
 
     .like-btn {
-        border: none;          
-        background: none;      
-        cursor: pointer;       
-        font-size: 0.8em;      
-        margin-left: 5px;      
-        padding: 2px 5px;     
+        border: none;
+        background: none;
+        cursor: pointer;
+        font-size: 0.8em;
+        margin-left: 5px;
+        padding: 2px 5px;
     }
 
     .like-btn:hover {
-        transform: scale(1.2); 
+        transform: scale(1.2);
     }
     .emoji-container {
         position: relative;
@@ -128,7 +128,7 @@
 
     .emoji-toggle-btn {
         position: relative;
-        z-index: 2; 
+        z-index: 2;
         background: white;
         border: 1px solid #ccc;
         border-radius: 8px;
@@ -140,7 +140,7 @@
         position: absolute;
         top: 0;
         right: 100%;
-        z-index: 1; 
+        z-index: 1;
         background: white;
         border: 1px solid #ccc;
         border-radius: 8px;
@@ -149,23 +149,23 @@
         gap: 4px;
         opacity: 0;
         transform: scaleX(0);
-        transform-origin: right center; 
+        transform-origin: right center;
         transition: transform 0.2s ease-out, opacity 0.2s ease-out;
-        pointer-events: none; 
+        pointer-events: none;
     }
 
     .emoji-menu.show {
         opacity: 1;
         transform: scaleX(1);
         pointer-events: auto;
-    }    
+    }
 
     .hidden {
         display: none;
     }
 
     #badge-overlay {
-        position: fixed;       
+        position: fixed;
         top: 0;
         left: 0;
         width: 100%;
@@ -178,7 +178,7 @@
         transform: scale(0.95);
         pointer-events: none;
         transition: opacity 0.3s ease, transform 0.3s ease;
-        z-index: 9999; 
+        z-index: 9999;
     }
     #badge-overlay.show {
       opacity: 1;
@@ -203,7 +203,7 @@
     #badge-overlay .overlay-content button {
       margin-top: 1rem;
       padding: 0.5rem 1.25rem;
-      background: #2563eb; 
+      background: #2563eb;
       color: #fff;
       border: none;
       border-radius: 6px;
@@ -211,14 +211,14 @@
     }
 
     #badge-overlay .overlay-content button:hover {
-      background: #1e40af; 
+      background: #1e40af;
     }
     #badge-overlay .overlay-content img {
-    max-width: 100%;     
-    max-height: 200px;   
-    height: auto;        
-    width: auto;         
-    object-fit: contain; 
+    max-width: 100%;
+    max-height: 200px;
+    height: auto;
+    width: auto;
+    object-fit: contain;
     }
 
     .log-comments {
@@ -285,11 +285,11 @@
                 <a href="{% url 'tripapp:trip_detail' dayprogram.trip.slug %}" class="navigation-link">&larr;</a>
             {% endif %}
         </div>
-    
+
         <div class="nav-element navigation-date">
             <h1>{{ dayprogram.tripdate|date:'l j M' }}</h1>
         </div>
-    
+
         <div class="nav-element">
             {% if next_dayprogram %}
                 <a href="{% url 'tripapp:dayprogram_detail' next_dayprogram.id %}" class="navigation-link">&rarr;</a>
@@ -346,7 +346,7 @@
     <script src="{% static 'js/trip_menu.js' %}"></script>
 
     <p style="color:grey;font-style:italic;text-align:right">
-        {% if weather_forecast_data %}Forecast: 
+        {% if weather_forecast_data %}Forecast:
             {{ weather_forecast_data.weather_code_avg|get_weather_description }}&nbsp;
             {{ weather_forecast_data.temperature_max }}&nbsp;&deg;C
         {% endif %}
@@ -534,7 +534,7 @@
                                             {% endif %}
 
                                             {% if user.username in trippers_names %}
-                                            <a style="color:gray;font-size:xx-small;" 
+                                            <a style="color:gray;font-size:xx-small;"
                                                href="{% url 'tripapp:edit_scheduled_item' dayprogram.id item.id %}">[Edit]</a>
                                             {% endif %}
                                         </td>
@@ -581,7 +581,7 @@
                         </td>
                     </tr>
                 {% endfor %}
-            </table>            
+            </table>
         </div>
         {% endif %}
 
@@ -629,8 +629,8 @@
     <div class="photo-viewer">
         <div class="photo-frame" id="photoFrame">
             {% for image in images %}
-            <img src="{{ image.image.url }}" 
-                alt="{{ image.description }}" 
+            <img src="{{ image.image.url }}"
+                alt="{{ image.description }}"
                 class="photo {% if forloop.first %}active{% endif %}">
             {% endfor %}
         </div>
@@ -896,21 +896,19 @@
     </style>
 
 
-
-
 </div>
 </div>
 
 <div id="badge-overlay" class="{% if badge_overlay %}show{% endif %}">
   <div class="overlay-content">
     <h2>{% trans "Badge Claimed!" %}</h2>
-    
+
     {% if badge_overlay.image %}
-      <img src="{{ badge_overlay.image.url }}" 
-           alt="{{ badge_overlay.name }}" 
+      <img src="{{ badge_overlay.image.url }}"
+           alt="{{ badge_overlay.name }}"
            class="mx-auto mb-4 w-32 h-32 rounded-lg shadow">
     {% endif %}
-    
+
     <p>{{ badge_overlay.name }}</p>
     <button onclick="hideBadgeOverlay()">{% trans "Close" %}</button>
   </div>
@@ -940,7 +938,8 @@
     </div>
 </div>
 {% if user.username in trippers_names %}
-    <a href="{% url 'tripapp:edit_dayprogram' dayprogram.id %}" class="fab" title="Organize">&#128221;</a>
+    <a href="{% url 'tripapp:edit_dayprogram' dayprogram.id %}" class="fab" title="Organize"><i class="bi bi-file-post"></i></a>
+    {% include 'tripapp/partials/postcard.html' with dayprogram=dayprogram %}
 {% endif %}
 <br /><br />
 
@@ -953,7 +952,7 @@ if (frame) {
     let currentIndex = 0;
 
     function showPhoto(index) {
-        if (photos.length === 0) return; 
+        if (photos.length === 0) return;
         photos[currentIndex].classList.remove("active");
         currentIndex = (index + photos.length) % photos.length;
         photos[currentIndex].classList.add("active");
@@ -983,7 +982,7 @@ document.addEventListener("DOMContentLoaded", function() {
             })
             .then(resp => {
                 if (resp.ok) {
-                    location.reload(); 
+                    location.reload();
                 } else {
                     alert("Could not submit like. Please try again.");
                 }
