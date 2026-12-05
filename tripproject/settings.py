@@ -22,9 +22,16 @@ APP_NAME = os.getenv('APP_NAME')
 APP_URL = os.getenv('APP_URL')
 
 APP_CURRENCY = os.getenv('APP_CURRENCY')
+
 EXCHANGERATE_API_KEY = os.getenv('EXCHANGERATE_API_KEY')
+EXCHANGERATE_API_URL = "https://v6.exchangerate-api.com/v6/"
 
 UNSPLASH_ACCESS_KEY = os.getenv('UNSPLASH_ACCESS_KEY')
+UNSPLASH_API_URL = 'https://api.unsplash.com/photos/random'
+UNSPLASH_CACHE_KEY = "unsplash_random_roadtrip"
+UNSPLASH_CACHE_TIMEOUT = 3600
+UNSPLASH_CATEGORY = os.getenv('UNSPLASH_CATEGORY', 'roadtrip')
+
 STATICMAPS_URL = os.getenv('STATICMAPS_URL')
 STATICMAPS_API_KEY = os.getenv('STATICMAPS_API_KEY')
 
@@ -36,9 +43,8 @@ TRANSITOUS_API_URL = 'https://api.transitous.org/api/v5/plan'
 OPENROUTESERVICE_API_KEY = os.getenv('OPENROUTESERVICE_API_KEY')
 OPENROUTESERVICE_API_URL = 'https://api.heigit.org/openrouteservice/v2/directions'
 
-DISTANCE_UNIT = os.getenv('DISTANCE_UNIT')
-
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+
 NOMINATIM_API_URL = 'https://nominatim.openstreetmap.org/search'
 NOMINATIM_USER_AGENT = 'Trippanion/1.0'
 
@@ -55,6 +61,8 @@ AIRLABS_API_URL = 'https://airlabs.co/api/v9/flight'
 CARTO_API_KEY = os.getenv('CARTO_API_KEY')
 
 TEMPERATURE_UNIT = os.getenv('TEMPERATURE_UNIT')
+DISTANCE_UNIT = os.getenv('DISTANCE_UNIT')
+
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

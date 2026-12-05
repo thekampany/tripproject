@@ -40,20 +40,15 @@ geolocator = Nominatim(user_agent="Trippanion")
 logger = logging.getLogger(__name__)
 
 
-UNSPLASH_ACCESS_KEY = settings.UNSPLASH_ACCESS_KEY
-UNSPLASH_CACHE_KEY = "unsplash_random_roadtrip"
-UNSPLASH_CACHE_TIMEOUT = 3600
-
-
 def get_random_unsplash_image(category):
 
-    cached_url = cache.get(UNSPLASH_CACHE_KEY)
+    cached_url = cache.get(settings.UNSPLASH_CACHE_KEY)
     if cached_url:
         return cached_url
 
-    url = 'https://api.unsplash.com/photos/random'
+    url = settings.UNSPLASH_API_URL
     params = {
-        'client_id': UNSPLASH_ACCESS_KEY,
+        'client_id': settings.UNSPLASH_ACCESS_KEY,
         'query': category,
         'orientation': 'landscape',
     }
@@ -64,7 +59,7 @@ def get_random_unsplash_image(category):
         data = response.json()
         photo_url = data.get("urls", {}).get("regular")
         if photo_url:
-            cache.set(UNSPLASH_CACHE_KEY, photo_url, UNSPLASH_CACHE_TIMEOUT)
+            cache.set(settings.UNSPLASH_CACHE_KEY, photo_url, settings.UNSPLASH_CACHE_TIMEOUT)
             return photo_url
     except RequestException:
         pass

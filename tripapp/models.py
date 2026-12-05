@@ -473,7 +473,7 @@ class TripExpense(models.Model):
         super(TripExpense, self).save(*args, **kwargs)
 
     def convert_to_default_currency(self):
-        api_url = "https://v6.exchangerate-api.com/v6/" + settings.EXCHANGERATE_API_KEY + "/latest/" + self.currency
+        api_url = settings.EXCHANGERATE_API_URL + settings.EXCHANGERATE_API_KEY + "/latest/" + self.currency
         response = requests.get(api_url)
 
         if response.status_code == 200:
@@ -750,7 +750,7 @@ class OllamaJob(models.Model):
 class DayVibe(models.Model):
     dayprogram = models.ForeignKey(DayProgram, on_delete=models.CASCADE, related_name='vibes')
     tripper    = models.ForeignKey(Tripper, on_delete=models.CASCADE, related_name='vibes')
-    vibe       = models.CharField(max_length=10)   # gewoon een emoji, geen choices
+    vibe       = models.CharField(max_length=10)
     note       = models.CharField(max_length=140, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

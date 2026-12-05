@@ -117,7 +117,7 @@ logger = logging.getLogger(__name__)
 
 
 def index(request):
-    category = "roadtrip"
+    category = settings.UNSPLASH_CATEGORY
     background_image_url = get_random_unsplash_image(category)
 
     latest_version = get_latest_github_version("thekampany/tripproject")

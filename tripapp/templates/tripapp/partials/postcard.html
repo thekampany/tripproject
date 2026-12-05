@@ -65,12 +65,19 @@
   .pc-caption { height: 61px; display: flex; align-items: center; justify-content: center;
                 text-align: center; font-size: 20px; line-height: 1.1; padding: 0 4px; }
 
-  .pc-bottom { position: absolute; left: 22px; right: 22px; top: 486px; display: flex;
+  .pc-bottom { position: absolute; left: 22px; right: 22px; top: 430px; display: flex;
                flex-direction: column; align-items: center; gap: 12px; }
   .pc-vibes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-  .pc-vibes span { font-size: 15px; padding: 5px 13px; border-radius: 99px; }
+  .pc-vibes { gap: 10px 14px; }
+  .pc-vibe { display: flex; flex-direction: column; align-items: center; gap: 4px;
+             max-width: 120px; }
+  .pc-vibe-pill { font-size: 30px; line-height: 1; padding: 6px 16px;
+                  border-radius: 99px; white-space: nowrap; }
+  .pc-vibe-name { font-size: 24px; line-height: 1.05; text-align: center;
+                  color: #2C2C2A;
+                  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff, 0 0 10px #fff; }
   .pc-poll { width: 100%; box-sizing: border-box; background: rgba(255,255,255,.95); border: 1px solid #D3D1C7;
-             border-radius: 12px; padding: 8px 12px; text-align: center; }
+             border-radius: 12px; padding: 8px 8px; text-align: center; }
   .pc-poll small { display: block; font-size: 12px; color: #5F5E5A; }
   .pc-poll b { font-size: 16px; font-weight: 500; }
   .pc-poll[hidden], .pc-vibes:empty { display: none; }
@@ -80,6 +87,12 @@
   .pc-foot span, .pc-foot b { padding: 3px 9px; border-radius: 99px; background: rgba(255,255,255,.9); }
   .pc-foot span { color: #5F5E5A; }
   .pc-foot b { font-weight: 500; font-size: 13px; }
+  .pc-stats { position: absolute; left: 16px; top: 36px; z-index: 3;
+              display: flex; align-items: baseline; gap: 8px;
+              font-size: 24px; line-height: 1; color: #2C2C2A;
+              transform: rotate(-2deg); transform-origin: right bottom;
+              text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff, 0 0 10px #fff; }
+  .pc-stats [hidden], .pc-stats[hidden] { display: none; }
 </style>
 
 <div id="pc-root"
@@ -145,7 +158,11 @@
         <div id="pc-vibes" class="pc-vibes"></div>
         <div id="pc-poll" class="pc-poll" hidden></div>
       </div>
-
+      <div id="pc-stats" class="pc-stats pc-hand" hidden>
+        <span id="pc-temp" hidden><span id="pc-temp-val"></span></span>
+        <span id="pc-stats-sep" hidden>·</span>
+        <span id="pc-dist" hidden><span id="pc-dist-val"></span> <span id="pc-dist-unit"></span></span>
+      </div>
       <div class="pc-foot"><span>© OpenFreeMap · OpenStreetMap</span><b>trippanion</b></div>
     </div>
   </div>
@@ -164,7 +181,7 @@
   const HTML_TO_IMAGE = 'https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js';
   const MAP_TO_IMAGE  = 'https://unpkg.com/maplibre-gl-map-to-image@1.2.0/dist/maplibre-gl-map-to-image.esm.js';
   const MAP_STYLE     = 'https://tiles.versatiles.org/assets/styles/colorful/style.json';
-  const USE_MAP_TO_IMAGE = false;   // true = eerst de library proberen, val terug op canvas-capture
+  const USE_MAP_TO_IMAGE = false;
   const PIXEL_RATIO   = 3;          // 360x640 css-px → 1080x1920
   const FONT          = '"Nothing You Could Do"';
   const PILLS = [['#F5C4B3', '#712B13'], ['#CECBF6', '#3C3489'], ['#9FE1CB', '#085041'], ['#FAC775', '#633806']];
@@ -180,7 +197,7 @@
   function loadScript(src) {
     return (loaded[src] ||= new Promise((res, rej) => {
       const s = document.createElement('script');
-      s.src = src; s.onload = res; s.onerror = () => rej(new Error('Kon ' + src + ' niet laden'));
+      s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src + '.'));
       document.head.appendChild(s);
     }));
   }
@@ -209,7 +226,7 @@
       }
 
       img.onerror = () => {
-          console.warn('[postcard] Kaartafbeelding kon niet worden geladen.');
+          console.warn('[postcard] Cardimage could not be loaded.');
           img.removeAttribute('src');
       };
 
@@ -218,7 +235,7 @@
       try {
           await img.decode();
       } catch (e) {
-          console.warn('[postcard] Kaartafbeelding decode mislukt:', e);
+          console.warn('[postcard] Cardimage decode failed:', e);
           img.removeAttribute('src');
       }
   }
@@ -231,7 +248,7 @@
   function fontEmbedCss() {
     return (fontCssPromise ||= toDataUrl(root.dataset.fontUrl)
       .then((d) => '@font-face{font-family:' + FONT + ';src:url(' + d + ') format("truetype");}')
-      .catch((e) => { console.warn('Lettertype niet in te sluiten:', e); return ''; }));
+      .catch((e) => { console.warn('Font not included:', e); return ''; }));
   }
 
   // ── map → image ──────────────────────────────────────────────────
@@ -267,8 +284,7 @@
         tileSize: 256
       });
 
-      // Plaats hillshade boven de landvlakken,
-      // maar onder wegen en plaatsnamen.
+      // Hillshade under roads and names
       const firstOverlay = map.getStyle().layers.find(
         layer => layer.type === 'line' || layer.type === 'symbol'
       );
@@ -304,7 +320,6 @@
           }
         });
 
-        // Witte rand voor betere zichtbaarheid
         map.addLayer({
           id: 'pc-route-casing',
           type: 'line',
@@ -416,11 +431,25 @@
     vibes.textContent = '';
     data.vibes.forEach((v, i) => {
       const [bg, fg] = PILLS[i % PILLS.length];
-      const s = document.createElement('span');
-      s.textContent = v.emoji + (v.name ? ' ' + v.name : '');
-      s.style.background = bg; s.style.color = fg;
-      s.style.transform = 'rotate(' + [-3, 2, -2, 3][i % 4] + 'deg)';
-      vibes.appendChild(s);
+
+      const item = document.createElement('div');
+      item.className = 'pc-vibe';
+      item.style.transform = 'rotate(' + [-3, 2, -2, 3][i % 4] + 'deg)';
+
+      const pill = document.createElement('span');
+      pill.className = 'pc-vibe-pill';
+      pill.textContent = v.emoji;
+      pill.style.background = bg;
+      pill.style.color = fg;
+      item.appendChild(pill);
+
+      if (v.name) {
+        const name = document.createElement('span');
+        name.className = 'pc-vibe-name pc-hand';
+        name.textContent = v.name;
+        item.appendChild(name);
+      }
+      vibes.appendChild(item);
     });
 
     const poll = $('pc-poll');
@@ -435,6 +464,21 @@
       poll.hidden = true;
     }
 
+    const nf = (v, max) => new Intl.NumberFormat(lang, { maximumFractionDigits: max }).format(v);
+
+    const km = Number(data.tracked_distance);
+    const hasDist = Number.isFinite(km) && km > 0;
+    $('pc-dist-val').textContent = hasDist ? nf(km, km < 10 ? 1 : 0) : '';
+    $('pc-dist-unit').textContent = hasDist ? (data.distance_unit || 'km') : '';
+    $('pc-dist').hidden = !hasDist;
+
+    const temp = data.max_temp;
+    const hasTemp = temp !== null && temp !== undefined && Number.isFinite(Number(temp));
+    $('pc-temp-val').textContent = hasTemp ? nf(Number(temp), 1) + (data.temp_unit || '°C') : '';
+    $('pc-temp').hidden = !hasTemp;
+
+    $('pc-stats-sep').hidden = !(hasDist && hasTemp);
+    $('pc-stats').hidden = !(hasDist || hasTemp);
     $('pc-card').classList.toggle('pc-lean', !data.vibes.length && !data.poll);
   }
 
@@ -443,7 +487,7 @@
     const node = $('pc-card');
     const opts = { pixelRatio: PIXEL_RATIO, width: 360, height: 640,
                    fontEmbedCSS: await fontEmbedCss(), skipFonts: true };
-    await htmlToImage.toBlob(node, opts);        // eerste run "warmt" fonts/foto's op (Safari)
+    await htmlToImage.toBlob(node, opts);
     return htmlToImage.toBlob(node, opts);
   }
 
@@ -461,7 +505,7 @@
     if (!p) return null;
     if (!state.photoCache[p.id]) {
       try { state.photoCache[p.id] = await toDataUrl(p.url); }
-      catch (e) { console.warn('Foto niet geladen (CORS bij externe media-opslag?):', e); return null; }
+      catch (e) { console.warn('Photo not loaded (CORS at external media storage?):', e); return null; }
     }
     return state.photoCache[p.id];
   }
@@ -523,7 +567,7 @@
               state.mapUrl = await captureMap(points, locations, lean);
               await setImg($('pc-mapimg'), state.mapUrl);
           } catch (e) {
-              console.warn('[postcard] Kaart kon niet worden gemaakt:', e);
+              console.warn('[postcard] Card could not be created:', e);
               state.mapUrl = null;
               $('pc-mapimg').removeAttribute('src');
           }

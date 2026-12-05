@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-28 21:52+0100\n"
+"POT-Creation-Date: 2026-12-05 17:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -539,20 +539,21 @@ msgstr "Optie toevoegen"
 msgid "Create poll"
 msgstr "Maak poll"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:906
+#: tripapp/templates/tripapp/dayprogram_detail.html:904
 msgid "Badge Claimed!"
 msgstr "Badge Behaald!"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:915
+#: tripapp/templates/tripapp/dayprogram_detail.html:913
 #: tripapp/templates/tripapp/map_markers_edit.html:246
+#: tripapp/templates/tripapp/partials/postcard.html:123
 msgid "Close"
 msgstr "Sluit"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:927
+#: tripapp/templates/tripapp/dayprogram_detail.html:925
 msgid "Your Suggestion for this Day:"
 msgstr "Jouw suggestie voor deze dag:"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:1119
+#: tripapp/templates/tripapp/dayprogram_detail.html:1118
 msgid "Add a question and at least 2 options."
 msgstr "Type een vraag en minstens 2 opties"
 
@@ -725,6 +726,7 @@ msgid "Not yet assigned to a day"
 msgstr "Nog niet aan dag toegewezen"
 
 #: tripapp/templates/tripapp/itineraryidea_detail.html:334
+#: tripapp/templates/tripapp/partials/postcard.html:102
 #: tripapp/templates/tripapp/trip_dayprograms.html:9
 msgid "Day"
 msgstr "Dag"
@@ -897,6 +899,27 @@ msgstr "Locatie"
 #: tripapp/templates/tripapp/map_markers_edit.html:722
 msgid "Add at least one location before saving."
 msgstr "Voeg minstens één locatie toe voor je opslaat."
+
+#: tripapp/templates/tripapp/partials/postcard.html:103
+msgid "Could not create the postcard."
+msgstr "Kon de ansichtkaart niet maken."
+
+#: tripapp/templates/tripapp/partials/postcard.html:104
+msgid "Sharing is not supported on this device."
+msgstr "Delen wordt niet ondersteund op dit device."
+
+#: tripapp/templates/tripapp/partials/postcard.html:107
+#: tripapp/templates/tripapp/partials/postcard.html:108
+msgid "Postcard"
+msgstr "Ansichtkaart"
+
+#: tripapp/templates/tripapp/partials/postcard.html:118
+msgid "Making your postcard…"
+msgstr "Ansichtkaart aan het maken…"
+
+#: tripapp/templates/tripapp/partials/postcard.html:125
+msgid "Share"
+msgstr "Delen"
 
 #: tripapp/templates/tripapp/partials/trip_menu.html:7
 msgid "Menu"
@@ -1299,15 +1322,15 @@ msgstr "Satelliet"
 msgid "No locations with coordinates yet."
 msgstr "Nog geen locaties met coordinaten."
 
-#: tripapp/templates/tripapp/trip_detail.html:405
+#: tripapp/templates/tripapp/trip_detail.html:404
 msgid "No bed points yet."
 msgstr "Nog geen overnachtingslocaties."
 
-#: tripapp/templates/tripapp/trip_detail.html:545
+#: tripapp/templates/tripapp/trip_detail.html:539
 msgid "Stop"
 msgstr ""
 
-#: tripapp/templates/tripapp/trip_detail.html:571
+#: tripapp/templates/tripapp/trip_detail.html:564
 msgid "Map"
 msgstr ""
 
@@ -1458,36 +1481,42 @@ msgid ""
 "Do not share these links: whoever has them can see your travel planning."
 msgstr "Link niet delen: iemand met de link kan je reisplanning zien"
 
-#: tripapp/views.py:370
+#: tripapp/templates/tripapp/tripper_profile.html:138
+#: tripapp/templates/tripapp/update_preferences.html:19
+#: tripapp/templates/tripapp/update_profile.html:19
+msgid "Back"
+msgstr ""
+
+#: tripapp/views.py:369
 #, python-format
 msgid "Day %(n)s"
 msgstr "Dag %(n)s"
 
-#: tripapp/views.py:371
+#: tripapp/views.py:370
 #, python-format
 msgid "Days %(a)s–%(b)s"
 msgstr "Dagen %(a)s–%(b)s"
 
-#: tripapp/views.py:1817
+#: tripapp/views.py:1818
 #, python-format
 msgid "Suggestion by %(username)s: %(suggestion)s"
 msgstr "Voorstel van %(username)s: %(suggestion)s"
 
-#: tripapp/views.py:2478
+#: tripapp/views.py:2479
 msgid "No Answers"
 msgstr "Geen Antwoorden"
 
-#: tripapp/views.py:2696 tripapp/views.py:2721
+#: tripapp/views.py:2697 tripapp/views.py:2722
 #, fuzzy
 #| msgid "Tripper and emoji mandatory."
 msgid "Emoji mandatory."
 msgstr "Tripper en emoji verplicht"
 
-#: tripapp/views.py:2707
+#: tripapp/views.py:2708
 msgid "You already liked this log with this emoji."
 msgstr "Je hebt deze log al een emoji gegeven."
 
-#: tripapp/views.py:2733
+#: tripapp/views.py:2734
 msgid "There is no like with this emoji that can be removed."
 msgstr "Er is geen like met deze emoji om te verwijderen"
 
