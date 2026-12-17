@@ -104,8 +104,8 @@ class Trip(models.Model):
     date_from = models.DateField(blank=True, null=True)
     date_to = models.DateField(blank=True, null=True)
     country_codes = models.CharField(max_length=200, blank=True, null=True, help_text="A two-letter country code of the country you are visiting. Separate by comma in case of multiple countries")
-    use_facilmap = models.BooleanField(default=False)
-    use_expenses = models.BooleanField(default=False, help_text="Off means that we choose not to look at who owes who how much")
+    use_facilmap = models.BooleanField(default=False, help_text="On means this is a wintertrip, we show the map from opensnowmap.org and pistes. (Yes, field must be renamed)")
+    use_expenses = models.BooleanField(default=False, help_text="Off means that we choose not to look at who owes who how much.")
     timezone_name = models.CharField(max_length=64, blank=True, help_text="IANA-timezone of destination, example: Asia/Tokyo.")
 
     def save(self, *args, **kwargs):

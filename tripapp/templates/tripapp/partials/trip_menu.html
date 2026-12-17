@@ -31,7 +31,7 @@
         <div class="tripmenuitem"><a href="{% url 'tripapp:trip_list' %}" class="btn"><i class="bi bi-arrow-90deg-up"></i><span>{% trans "My Trips" %}</span></a></div>
         {% if trip %}
         <div class="tripmenuitem"><a href="{% url 'tripapp:trip_detail' trip.slug %}" class="btn"><i class="bi bi-file-ruled"></i><span>{% trans "Itinerary" %}</span></a></div>
-        <div class="tripmenuitem"><a href="{% url 'tripapp:trip_map_view' trip.id %}" class="btn"><i class="bi bi-map"></i><span>Trip Map</span></a></div>
+        <!--<div class="tripmenuitem"><a href="{% url 'tripapp:trip_map_view' trip.id %}" class="btn"><i class="bi bi-map"></i><span>Trip Map</span></a></div>-->
         <div class="tripmenuitem">
         <div class="dropdown">
             <a class="btn" href="#" role="button" id="moreDropdown" data-bs-toggle="dropdown" aria-expanded="false">
@@ -46,6 +46,7 @@
                     {% endif %}
                     <li><a class="dropdown-item" href="{% url 'tripapp:trip_documents' trip.id %}">{% trans "Documents" %}</a></li>
                 {% endif %}
+                <li><a class="dropdown-item" href="{% url 'tripapp:trip_detail' trip.slug %}?view=map">{% trans "Trip Map" %}</a></li>
                 <li><a class="dropdown-item" href="{% url 'tripapp:tribe_trip_organize' trip.tribe.id trip.id  %}">Trip Settings</a></li>
                 <li><a class="dropdown-item" href="{% url 'tripapp:export_trip' trip.id %}">{% trans "Export" %}</a></li>
             </ul>

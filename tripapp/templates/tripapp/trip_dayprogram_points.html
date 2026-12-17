@@ -291,7 +291,41 @@
         }
         #route-toggle.open { right: 340px; }
 
-    </style>
+
+        .popup-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .popup-actions form { margin: 0; display: contents; }
+        .popup-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            height: 32px;
+            padding: 0 14px;
+            border: 1px solid #d0d5db;
+            border-radius: 8px;
+            background: #f5f6f8;
+            color: #333 !important;
+            font: 500 13px/1 system-ui, sans-serif;
+            text-decoration: none !important;
+            cursor: pointer;
+            transition: background .15s, border-color .15s, color .15s;
+        }
+        .popup-btn:hover { background: #e9ecf0; border-color: #b8bec6; }
+        .popup-btn.danger:hover { background: #fdecec; border-color: #e5a3a3; color: #b02a2a !important; }
+        .leaflet-popup-content-wrapper,
+        .leaflet-popup-tip { background: #fff; color: #222; }
+        .leaflet-popup-content a { color: #222; }
+        .leaflet-popup-content { margin: 24px 26px; }
+        .leaflet-custom-popup { padding: 4px; }
+        .leaflet-custom-popup .popup-actions { margin-top: 12px; }
+        .leaflet-custom-popup input,
+        .leaflet-custom-popup select { margin-bottom: 8px; }
+        </style>
 </head>
 <body>
 <div class="tripappcard">
@@ -881,21 +915,17 @@
         : '';
 
         newMarker.bindPopup(
-            `<div class="p-2 leaflet-custom-popup" style="min-width:250px;">
+            `<div class="leaflet-custom-popup" style="min-width:200px;">
                 ${addressHtml}
-                <div class="form-group">
-                    <input type="text" class="form-control mb-2 event-name" placeholder="Enter Point Description">
-                </div>
-                <div class="form-group">
-                    <select class="form-control mb-3 event-type">
-                        <option value="default" selected>📍 Default</option>
-                        <option value="bed">🛏️ Bed</option>
-                        <option value="restaurant">🍽️ Restaurant</option>
-                    </select>
-                </div>
-                <div class="d-flex justify-content-between">
-                    <button class="btn btn-primary save-event" style="padding:10px 20px; font-size:16px;">Save</button>
-                    <button class="btn btn-secondary delete-event" style="padding:10px 20px; font-size:16px;">Delete</button>
+                <input type="text" class="form-control form-control-sm mb-2 event-name" placeholder="{% trans 'Point description' %}">
+                <select class="form-select form-select-sm mb-2 event-type">
+                    <option value="default" selected>📍 Default</option>
+                    <option value="bed">🛏️ Bed</option>
+                    <option value="restaurant">🍽️ Restaurant</option>
+                </select>
+                <div class="popup-actions">
+                    <button type="button" class="popup-btn save-event">{% trans 'Save' %}</button>
+                    <button type="button" class="popup-btn cancel-event">{% trans 'Cancel' %}</button>
                 </div>
             </div>`,
             {
@@ -908,7 +938,14 @@
 
         setTimeout(() => {
             const saveBtn = document.querySelector('.save-event');
-            const deleteBtn = document.querySelector('.delete-event');
+            const cancelBtn = document.querySelector('.cancel-event');
+            const nameInput = document.querySelector('.event-name');
+
+            if (nameInput) {
+                  nameInput.addEventListener('keydown', ev => {
+                      if (ev.key === 'Enter' && saveBtn) saveBtn.click();
+                  });
+            }
 
             if (saveBtn) {
                 saveBtn.onclick = function(e) {
@@ -945,8 +982,8 @@
                 };
             }
 
-            if (deleteBtn) {
-                deleteBtn.onclick = function(e) {
+            if (cancelBtn) {
+                cancelBtn.onclick = function(e) {
                     e.preventDefault();
                     e.stopPropagation();
                     map.removeLayer(newMarker);
@@ -959,20 +996,35 @@
     }
 
 
+    var pisteLayer = null;
+    {% if dayprogram.trip.use_facilmap %}
+        pisteLayer = L.tileLayer('https://tiles.opensnowmap.org/pistes/{z}/{x}/{y}.png', {
+            minZoom: 9,
+            maxZoom: 18,
+            attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &amp; ODbL, &copy; <a href="https://www.opensnowmap.org/iframes/data.html">www.opensnowmap.org</a> <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>'
+        });
+    {% endif %}
+    var mapLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key={{ CARTO_API_KEY }}', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19,
+    });
 
+    var satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+        maxZoom: 19,
+        maxNativeZoom: 18
+    });
+    var baseLayers = {
+        "🗺️ {% trans 'Map' %}": mapLayer,
+        "🛰️ {% trans 'Satellite' %}": satelliteLayer
+    };
     {% if country_coords and not points and not locations and not photolocations and not dayprogram.routes.all %}
         var map = L.map('map').setView([{{ country_coords.0 }},{{ country_coords.1 }}], 7);
 
         {% if preferred_map_view == 'satellite' %}
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
-            maxZoom: 18
-        }).addTo(map);
+            satelliteLayer.addTo(map);
         {% else %}
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key={{ CARTO_API_KEY }}', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-            maxZoom: 19,
-        }).addTo(map);
+            mapLayer.addTo(map);
         {% endif %}
 
         var markers = L.featureGroup();
@@ -1009,20 +1061,16 @@
             createEventMarkerAt(map, latLng, shortAddr);
         }).addTo(map);
 
+        L.control.layers(baseLayers, validOverlays, { collapsed: true, position: 'bottomright' }).addTo(map);
+
     {% else %}
 
         var map = L.map('map');
 
         {% if preferred_map_view == 'satellite' %}
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
-            maxZoom: 18
-        }).addTo(map);
+            satelliteLayer.addTo(map);
         {% else %}
-        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key={{ CARTO_API_KEY }}', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-            maxZoom: 19,
-        }).addTo(map);
+            mapLayer.addTo(map);
         {% endif %}
 
         var scaleControl = L.control.scale();
@@ -1116,14 +1164,14 @@
                     : defaultIcon;
 
             var popupContent = `
-                <div class="p-2 leaflet-custom-popup" style="min-width:250px;">
-                    <h4>${point.name}</h4>
-                    <div class="d-flex justify-content-between">
-                        <a href="${editPointUrl(point.id)}" class="btn btn-primary" style="padding:10px 20px; font-size:16px">Edit</a>
-                        <form method="post" action="${deletePointUrl(point.id)}" onsubmit="return confirm('Are you sure?');" style="display:inline;">
+                <div class="leaflet-custom-popup" style="min-width:200px;">
+                    <strong>${point.name}</strong>
+                    <div class="popup-actions">
+                        <a href="${editPointUrl(point.id)}" class="popup-btn">{% trans 'Edit' %}</a>
+                        <form method="post" action="${deletePointUrl(point.id)}" onsubmit="return confirm('{% trans 'Are you sure you want to delete this point?' %}');">
                             <input type="hidden" name="csrfmiddlewaretoken" value="${document.getElementById('map').dataset.csrf}">
                             <input type="hidden" name="next" value="${window.location.pathname + window.location.search}">
-                            <button type="submit" class="btn btn-secondary" style="padding:10px 20px; font-size:16px;">Delete</button>
+                            <button type="submit" class="popup-btn danger">{% trans 'Delete' %}</button>
                         </form>
                     </div>
                 </div>`;
@@ -1412,6 +1460,7 @@
 
         var overlays = {
             "Markers": markers,
+            "Ski pistes": pisteLayer,
             "GPX Route": gpxRoutesLayer,
             "Tracked Locations": locationsLayer,
             "Photolocations": photolocationsLayer,
@@ -1433,7 +1482,7 @@
             }
         }
 
-        L.control.layers(null, validOverlays, { collapsed: true,position: 'bottomright' }).addTo(map);
+        L.control.layers(baseLayers, validOverlays, { collapsed: true, position: 'bottomright' }).addTo(map);
 
         {% now "Y-m-d" as today %}
         {% if dayprogram.tripdate|date:"Y-m-d" >= today %}
@@ -1445,6 +1494,9 @@
 
     {% endif %}
 
+    if (pisteLayer) {
+        pisteLayer.addTo(map);
+    }
 
     // --- Geolocation: "My location" ---
     var locateControl = L.control({position: 'topleft'});

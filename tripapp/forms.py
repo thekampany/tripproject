@@ -111,7 +111,7 @@ class TripForm(forms.ModelForm):
         fields = [
             'tribe', 'name', 'description',
             'date_from', 'date_to',
-            'image', 'country_codes', 'use_expenses'
+            'image', 'country_codes', 'use_expenses', 'use_facilmap'
         ]
         widgets = {
             'date_from': forms.DateInput(attrs={'type': 'date'}),
@@ -171,7 +171,7 @@ class TripUpdateForm(forms.ModelForm):
 
     class Meta:
         model = Trip
-        fields = ['name', 'description', 'image', 'country_codes', 'timezone_name', 'use_expenses']
+        fields = ['name', 'description', 'image', 'country_codes', 'timezone_name', 'use_expenses', 'use_facilmap']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

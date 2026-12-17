@@ -20,8 +20,10 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.min.js"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     {% if view_mode == "map" %}
-    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
+    <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/@maplibre/maplibre-gl-geocoder@1.5.0/dist/maplibre-gl-geocoder.css">
+    <script src="https://unpkg.com/@maplibre/maplibre-gl-geocoder@1.5.0/dist/maplibre-gl-geocoder.min.js"></script>
     {% endif %}
     <style>
         :root {
@@ -218,6 +220,14 @@
         }
         .map-pin.today { background: #C70039; }
         .map-pin.past  { background: #888; }
+        .map-dot {
+            font-size: 26px;
+            line-height: 1;
+            cursor: pointer;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,.5));
+        }
+        .map-dot.new { cursor: move; opacity: .7; }
+        .new-point-form { min-width: 200px; }
         .maplibregl-popup-content { background: #fff; color: #222; }
         .maplibregl-popup-content a { color: #222 }
         .maplibregl-popup-content a:hover { color: #444; text-decoration: underline;}
@@ -230,13 +240,49 @@
         .maplibregl-popup-anchor-bottom-right .maplibregl-popup-tip { border-top-color: #fff; }
         .maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: #fff; }
         .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: #fff; }
+        .popup-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .popup-actions form { margin: 0; display: contents; }
+        .popup-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+            height: 32px;
+            padding: 0 14px;
+            border: 1px solid #d0d5db;
+            border-radius: 8px;
+            background: #f5f6f8;
+            color: #333 !important;
+            font: 500 13px/1 system-ui, sans-serif;
+            text-decoration: none !important;
+            cursor: pointer;
+            transition: background .15s, border-color .15s, color .15s;
+        }
+        .popup-btn:hover { background: #e9ecf0; border-color: #b8bec6; }
+        .popup-btn.danger:hover { background: #fdecec; border-color: #e5a3a3; color: #b02a2a !important; }
         #trip-map-wrap { position: relative; }
-        .map-controls { position: absolute; top: 10px; left: 10px; z-index: 2; display: flex; gap: 6px; }
+        .map-controls { position: absolute; bottom: 60px; left: 10px; z-index: 2; display: flex; gap: 6px; }
         .map-controls button {
             padding: 6px 12px; border: 0; border-radius: 6px; cursor: pointer;
             background: #fff; color: #222; font-size: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.3);
         }
         .map-controls button:hover { background: #eef3f8; }
+        .visit-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 6px;
+        }
+        .visit-row a { white-space: nowrap; }
+        .visit-map-link { font-size: 13px; opacity: .75; }
+        .visit-map-link:hover { opacity: 1; }
+        .visit-title { display: block; margin-bottom: 2px; }
     </style>
 </head>
 <body>
@@ -387,97 +433,162 @@
 
         {% elif view_mode == "map" %}
             {{ map_points|json_script:"map-points" }}
+            {{ map_track|json_script:"map-track" }}
+            {{ map_extra_points|json_script:"map-extra-points" }}
             <div id="trip-map-wrap">
+                {% if map_points or map_track or map_extra_points %}
                 <div class="map-controls">
                     <button id="map-fly" type="button">&#9654; {% trans "Fly along route" %}</button>
                     <button id="map-overview" type="button">{% trans "Overview" %}</button>
                     <button id="map-sat" type="button">&#128752; {% trans "Satellite" %}</button>
                 </div>
+                {% endif %}
                 <div id="trip-map"></div>
             </div>
             <script>
             (function () {
                 const points = JSON.parse(document.getElementById("map-points").textContent);
+                const track = JSON.parse(document.getElementById("map-track").textContent);
+                const extra = JSON.parse(document.getElementById("map-extra-points").textContent);
+                const trackCoords = track.flat();
                 const el = document.getElementById("trip-map");
-                if (!points.length) {
+                if (!points.length && !trackCoords.length && !extra.length) {
                     el.outerHTML = '<div class="alert alert-secondary" style="text-align:center">{% trans "No locations with coordinates yet." %}</div>';
-                    el.parentElement.outerHTML = '<div class="alert alert-secondary" style="text-align:center">{% trans "No bed points yet." %}</div>';
                     return;
                 }
 
+                const winter = {{ trip.use_facilmap|yesno:"true,false" }};
                 const map = new maplibregl.Map({
                     container: "trip-map",
-                    style: "https://tiles.openfreemap.org/styles/liberty",
-                    center: [points[0].lng, points[0].lat],
-                    zoom: 7, pitch: 60, bearing: -20, maxPitch: 85
+                    style: winter
+                        ? "https://styles.maptoolkit.org/winter.json"
+                        : "https://tiles.openfreemap.org/styles/liberty",
+                        center: points.length ? [points[0].lng, points[0].lat]
+                              : trackCoords.length ? trackCoords[0]
+                              : [extra[0].lng, extra[0].lat],
+                        zoom: 7, pitch: 60, bearing: -20, maxPitch: 85,
+                    ...(winter && { attributionControl: { compact: false } })
                 });
                 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
-                map.addControl(new maplibregl.TerrainControl({ source: "terrain-dem", exaggeration: 1.4 }), "top-right");
+                map.addControl(new maplibregl.TerrainControl({ source: "tm-dem", exaggeration: 1.4 }), "top-right");
+
+                if (winter) {
+                    import("https://cdn.jsdelivr.net/npm/@maptoolkit/maplibre-gl-logo@0.1.0/+esm")
+                        .then(m => map.addControl(new m.MaptoolkitLogoControl()))
+                        .catch(e => console.error("Maptoolkit-logo niet geladen", e));
+                }
+
                 map.on("load", () => {
+
+                    const csrfToken = "{{ csrf_token }}";
+                    const tripId = {{ trip.id }};
+
+                    const editPointUrlTemplate = "{% url 'tripapp:edit_point' trip_id=trip.id point_id=999999 %}";
+                    const deletePointUrlTemplate = "{% url 'tripapp:delete_point' trip_id=trip.id point_id=999999 %}";
+                    const currentUrl = window.location.pathname + window.location.search;  // behoudt ?view=map
+                    const editPointUrl = id => editPointUrlTemplate.replace("999999", id) + "?next=" + encodeURIComponent(currentUrl);
+                    const deletePointUrl = id => deletePointUrlTemplate.replace("999999", id);
+
+                    function addPointActions(box, id) {
+                        const actions = document.createElement("div");
+                        actions.className = "popup-actions";
+
+                        const editLink = document.createElement("a");
+                        editLink.href = editPointUrl(id);
+                        editLink.className = "popup-btn";
+                        editLink.textContent = "{% trans 'Edit' %}";
+
+                        const form = document.createElement("form");
+                        form.method = "post";
+                        form.action = deletePointUrl(id);
+                        form.onsubmit = () => confirm("{% trans 'Are you sure you want to delete this point?' %}");
+
+                        [["csrfmiddlewaretoken", csrfToken], ["next", currentUrl]].forEach(([name, value]) => {
+                            const input = document.createElement("input");
+                            input.type = "hidden";
+                            input.name = name;
+                            input.value = value;
+                            form.append(input);
+                        });
+
+                        const delBtn = document.createElement("button");
+                        delBtn.type = "submit";
+                        delBtn.className = "popup-btn danger";
+                        delBtn.textContent = "{% trans 'Delete' %}";
+                        form.append(delBtn);
+
+                        actions.append(editLink, form);
+                        box.append(actions);
+                    }
                     const coords = points.map(p => [p.lng, p.lat]);
 
-                    if (coords.length > 1) {
-                        const segments = [];
-                        for (let i = 1; i < points.length; i++) {
-                            segments.push({
-                                type: "Feature",
-                                properties: { done: points[i].state !== "future" },
-                                geometry: { type: "LineString", coordinates: [coords[i - 1], coords[i]] }
-                            });
-                        }
-                        map.addSource("terrain-dem", {
-                            type: "raster-dem",
-                            tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
-                            encoding: "terrarium",
-                            tileSize: 256,
-                            maxzoom: 15,
-                            attribution: "Terrain: Mapzen / AWS Terrain Tiles"
+                    const segments = [];
+                    for (let i = 1; i < points.length; i++) {
+                        segments.push({
+                            type: "Feature",
+                            properties: { done: points[i].state !== "future" },
+                            geometry: { type: "LineString", coordinates: [coords[i - 1], coords[i]] }
                         });
-                        map.addSource("satellite", {
-                            type: "raster",
-                            tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
-                            tileSize: 256,
-                            maxzoom: 19,
-                            attribution: "Imagery: Esri, Maxar, Earthstar Geographics"
-                        });
-                        const labelsAbove = map.getStyle().layers.find(l => l.type === "symbol");
-                        map.addLayer({
-                            id: "satellite", type: "raster", source: "satellite",
-                            layout: { visibility: "none" }
-                        }, labelsAbove ? labelsAbove.id : undefined);
-                        const firstSymbol = map.getStyle().layers.find(l => l.type === "symbol");
-                        map.addLayer({
-                            id: "hillshade",
-                            type: "hillshade",
-                            source: "terrain-dem",
-                            paint: {
-                                "hillshade-exaggeration": 0.45,
-                                "hillshade-shadow-color": "#3b3b3b",
-                                "hillshade-highlight-color": "#ffffff"
-                            }
-                        }, firstSymbol ? firstSymbol.id : undefined);
-
-                        map.setTerrain({ source: "terrain-dem", exaggeration: 1.4 });
-                        map.addSource("route", {
-                            type: "geojson",
-                            data: { type: "FeatureCollection", features: segments }
-                        });
-                        map.addLayer({ id: "route-outline", type: "line", source: "route",
-                            layout: { "line-join": "round", "line-cap": "round" },
-                            paint: { "line-color": "#fff", "line-width": 8 } });
-                        map.addLayer({ id: "route-line", type: "line", source: "route",
-                            layout: { "line-join": "round", "line-cap": "round" },
-                            paint: {
-                                "line-color": ["case", ["get", "done"], "#999", "#e8501f"],
-                                "line-width": 4
-                            } });
                     }
+                    map.addSource("tm-dem", {
+                        type: "raster-dem",
+                        tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+                        encoding: "terrarium",
+                        tileSize: 256,
+                        maxzoom: 15,
+                        attribution: "Terrain: Mapzen / AWS Terrain Tiles"
+                    });
+                    map.addSource("tm-satellite", {
+                        type: "raster",
+                        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+                        tileSize: 256,
+                        maxzoom: 19,
+                        attribution: "Imagery: Esri, Maxar, Earthstar Geographics"
+                    });
+                    const labelsAbove = map.getStyle().layers.find(l => l.type === "symbol");
+                    map.addLayer({
+                        id: "tm-satellite", type: "raster", source: "tm-satellite",
+                        layout: { visibility: "none" }
+                    }, labelsAbove ? labelsAbove.id : undefined);
+                    const firstSymbol = map.getStyle().layers.find(l => l.type === "symbol");
+                    map.addLayer({
+                        id: "tm-hillshade",
+                        type: "hillshade",
+                        source: "tm-dem",
+                        paint: {
+                            "hillshade-exaggeration": 0.45,
+                            "hillshade-shadow-color": "#3b3b3b",
+                            "hillshade-highlight-color": "#ffffff"
+                        }
+                    }, firstSymbol ? firstSymbol.id : undefined);
+
+                    map.setTerrain({ source: "tm-dem", exaggeration: 1.4 });
+                    map.addSource("route", {
+                        type: "geojson",
+                        data: { type: "FeatureCollection", features: segments }
+                    });
+                    map.addLayer({ id: "route-outline", type: "line", source: "route",
+                        layout: { "line-join": "round", "line-cap": "round" },
+                        paint: { "line-color": "#fff", "line-width": 8 } });
+                    map.addLayer({ id: "route-line", type: "line", source: "route",
+                        layout: { "line-join": "round", "line-cap": "round" },
+                        paint: {
+                            "line-color": ["case", ["get", "done"], "#999", "#e8501f"],
+                            "line-width": 4
+                        } });
+                    map.addSource("track", {
+                        type: "geojson",
+                        data: { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: track } }
+                    });
+                    map.addLayer({ id: "track-line", type: "line", source: "track",
+                        layout: { "line-join": "round", "line-cap": "round" },
+                        paint: { "line-color": "#0d6efd", "line-width": 3 } });
 
                     const groups = new Map();
                     points.forEach((p, i) => {
                         const key = p.lat.toFixed(5) + "," + p.lng.toFixed(5);
                         if (!groups.has(key)) groups.set(key, { lat: p.lat, lng: p.lng, name: p.name, visits: [] });
-                        groups.get(key).visits.push({ nr: i + 1, label: p.label, url: p.url, state: p.state });
+                        groups.get(key).visits.push({ nr: i + 1, label: p.label, url: p.url, map_url: p.map_url, state: p.state });
                     });
 
                     groups.forEach(g => {
@@ -493,12 +604,25 @@
                         title.textContent = "🛏️ " + g.name;
                         box.append(title);
                         g.visits.forEach(v => {
+                            const row = document.createElement("div");
+                            row.className = "visit-row";
+
                             const link = document.createElement("a");
                             link.href = v.url;
                             link.textContent = v.label;
-                            box.append(document.createElement("br"), link);
-                        });
+                            row.append(link);
 
+                            if (v.map_url) {
+                                const mapLink = document.createElement("a");
+                                mapLink.href = v.map_url;
+                                mapLink.className = "visit-map-link";
+                                mapLink.textContent = "🗺 {% trans 'Map' %}";
+                                mapLink.title = "{% trans 'Map' %}";
+                                row.append(mapLink);
+                            }
+
+                            box.append(row);
+                        });
                         new maplibregl.Marker({ element: pin })
                             .setLngLat([g.lng, g.lat])
                             .setPopup(new maplibregl.Popup({ offset: 16 }).setDOMContent(box))
@@ -507,6 +631,32 @@
 
                     const bounds = new maplibregl.LngLatBounds();
                     coords.forEach(c => bounds.extend(c));
+                    trackCoords.forEach(c => bounds.extend(c));
+                    extra.forEach(p => {
+                        bounds.extend([p.lng, p.lat]);
+
+                        const dot = document.createElement("div");
+                        dot.className = "map-dot";
+                        dot.textContent = "📍";
+
+                        const box = document.createElement("div");
+                        const title = document.createElement("strong");
+                        title.textContent = "📍 " + p.name;
+                        box.append(title);
+                        if (p.url) {
+                            const link = document.createElement("a");
+                            link.href = p.url;
+                            link.textContent = p.date || "{% trans 'Show day' %}";
+                            box.append(document.createElement("br"), link);
+                        }
+                        if (p.id) addPointActions(box, p.id);
+
+                        new maplibregl.Marker({ element: dot, anchor: "bottom" })
+                            .setLngLat([p.lng, p.lat])
+                            .setPopup(new maplibregl.Popup({ offset: 12 }).setDOMContent(box))
+                            .addTo(map);
+                    });
+
                     map.fitBounds(bounds, { padding: 70, pitch: 60, bearing: -20, maxZoom: 11, duration: 0 });
 
                     const flyBtn = document.getElementById("map-fly");
@@ -559,11 +709,11 @@
                     const SAT_KEY = "tripmap-satellite";
 
                     function applySatellite(on) {
-                        map.setLayoutProperty("satellite", "visibility", on ? "visible" : "none");
-                        map.setPaintProperty("hillshade", "hillshade-exaggeration", on ? 0.2 : 0.45);
+                        map.setLayoutProperty("tm-satellite", "visibility", on ? "visible" : "none");
+                        map.setLayoutProperty("tm-hillshade", "visibility", (on || !winter) ? "visible" : "none");
+                        map.setPaintProperty("tm-hillshade", "hillshade-exaggeration", on ? 0.2 : 0.45);
                         satBtn.innerHTML = on ? "&#128506; {% trans 'Map' %}" : satLabel;
                     }
-
                     let satOn = false;
                     try { satOn = localStorage.getItem(SAT_KEY) === "1"; } catch (e) {}
                     applySatellite(satOn);
@@ -573,6 +723,164 @@
                         applySatellite(satOn);
                         try { localStorage.setItem(SAT_KEY, satOn ? "1" : "0"); } catch (e) {}
                     };
+
+                    const geolocate = new maplibregl.GeolocateControl({
+                        positionOptions: { enableHighAccuracy: true, timeout: 10000 },
+                        trackUserLocation: true,
+                        showUserHeading: true,
+                        showAccuracyCircle: true,
+                        fitBoundsOptions: { maxZoom: 13 }
+                    });
+                    map.addControl(geolocate, "top-right");
+
+                    map.getContainer().addEventListener("click", e => {
+                        if (e.target.closest(".maplibregl-ctrl-geolocate")) stopFly();
+                    }, true);
+
+                    geolocate.on("error", e => console.warn("Locatie niet beschikbaar:", e.message));
+
+                    const geocoderApi = {
+                        forwardGeocode: async (config) => {
+                            try {
+                                const params = new URLSearchParams({ q: config.query, format: "geojson", limit: 5 });
+                                const res = await fetch("https://nominatim.openstreetmap.org/search?" + params, {
+                                    // Nominatim wil een Referer; Django stuurt die standaard niet mee
+                                    referrerPolicy: "strict-origin-when-cross-origin"
+                                });
+                                if (!res.ok) throw new Error("HTTP " + res.status);
+                                const data = await res.json();
+                                return {
+                                    features: data.features.map(f => {
+                                        const center = f.geometry.coordinates;
+                                        return {
+                                            type: "Feature",
+                                            geometry: { type: "Point", coordinates: center },
+                                            properties: f.properties,
+                                            place_name: f.properties.display_name,
+                                            text: f.properties.display_name,
+                                            place_type: ["place"],
+                                            center
+                                        };
+                                    })
+                                };
+                            } catch (e) {
+                                console.error("Zoeken mislukt:", e);
+                                return { features: [] };
+                            }
+                        }
+                    };
+
+                    const geocoder = new MaplibreGeocoder(geocoderApi, {
+                        maplibregl,
+                        marker: false,
+                        placeholder: "{% trans 'Search address or place' %}",
+                        showResultsWhileTyping: false
+                    });
+                    map.addControl(geocoder, "top-left");
+                    let searchMarker = null;
+
+                    geocoder.on("result", e => {
+                        stopFly();
+                        if (searchMarker) { searchMarker.remove(); searchMarker = null; }
+                        const [lng, lat] = e.result.center;
+                        const name = (e.result.text || "").split(",")[0].trim();
+                        searchMarker = openNewPointPopup({ lng, lat }, { name, fromSearch: true });
+                    });
+
+                    const typeIcons = { default: "📍", bed: "🛏️", restaurant: "🍽️" };
+
+                    map.doubleClickZoom.disable();
+
+                    map.on("dblclick", (e) => {
+                        if (e.originalEvent.target.closest(".maplibregl-marker, .maplibregl-popup, .maplibregl-ctrl")) return;
+                        stopFly();
+                        openNewPointPopup(e.lngLat);
+                    });
+
+                    function openNewPointPopup(lngLat, { name = "", fromSearch = false } = {}) {
+                        const dot = document.createElement("div");
+                        dot.className = fromSearch ? "map-dot" : "map-dot new";
+                        dot.textContent = "📍";
+                        const marker = new maplibregl.Marker({ element: dot, draggable: true , anchor: "bottom"})
+                            .setLngLat(lngLat)
+                            .addTo(map);
+
+                        const box = document.createElement("div");
+                        box.className = "new-point-form";
+
+                        const nameInput = document.createElement("input");
+                        nameInput.type = "text";
+                        nameInput.className = "form-control form-control-sm mb-2";
+                        nameInput.placeholder = "{% trans 'Point description' %}";
+                        nameInput.value = name;
+
+                        const typeSelect = document.createElement("select");
+                        typeSelect.className = "form-select form-select-sm mb-2";
+                        [["default", "📍 Default"], ["bed", "🛏️ Bed"], ["restaurant", "🍽️ Restaurant"]]
+                            .forEach(([value, label]) => typeSelect.add(new Option(label, value)));
+
+                        const buttons = document.createElement("div");
+                        buttons.className = "d-flex justify-content-between gap-2";
+                        const saveBtn = document.createElement("button");
+                        saveBtn.type = "button";
+                        saveBtn.className = "btn btn-primary btn-sm";
+                        saveBtn.textContent = "{% trans 'Save' %}";
+                        const cancelBtn = document.createElement("button");
+                        cancelBtn.type = "button";
+                        cancelBtn.className = "btn btn-secondary btn-sm";
+                        cancelBtn.textContent = "{% trans 'Cancel' %}";
+                        buttons.append(saveBtn, cancelBtn);
+
+                        box.append(nameInput, typeSelect, buttons);
+
+                        const popup = new maplibregl.Popup({ offset: 12, closeOnClick: false }).setDOMContent(box);
+                        marker.setPopup(popup);
+                        if (!fromSearch) marker.togglePopup();   // bij zoeken pas openen na een klik
+
+                        let saved = false;
+                        popup.on("close", () => { if (!saved && !fromSearch) marker.remove(); });
+                        cancelBtn.onclick = () => { popup.remove(); if (!saved) marker.remove(); };
+                        nameInput.addEventListener("keydown", ev => { if (ev.key === "Enter") saveBtn.click(); });
+
+                        saveBtn.onclick = async () => {
+                            const pointName = nameInput.value.trim();
+                            if (!pointName) { nameInput.focus(); return; }
+                            const type = typeSelect.value;
+                            const pos = marker.getLngLat();
+
+                            saveBtn.disabled = true;
+                            try {
+                                const res = await fetch("/save_event/", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+                                    body: JSON.stringify({
+                                        name: pointName,
+                                        type: type,
+                                        latitude: pos.lat,
+                                        longitude: pos.lng,
+                                        trip: tripId,
+                                        dayprogram: null
+                                    })
+                                });
+                                if (!res.ok) throw new Error("HTTP " + res.status);
+
+                                saved = true;
+                                if (searchMarker === marker) searchMarker = null;
+                                dot.className = "map-dot";
+                                marker.setDraggable(false);
+                                const title = document.createElement("strong");
+                                title.textContent = (typeIcons[type] || "📍") + " " + pointName;
+                                marker.setPopup(new maplibregl.Popup({ offset: 12 }).setDOMContent(title));
+                            } catch (err) {
+                                console.error("Saving failed:", err);
+                                alert("{% trans 'Error saving point' %}");
+                                saveBtn.disabled = false;
+                            }
+                        };
+
+                        return marker;
+                    }
+                    map.on("contextmenu", (e) => { stopFly(); openNewPointPopup(e.lngLat); });
                 });
             })();
             </script>

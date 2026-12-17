@@ -61,6 +61,7 @@ from django.template.loader import render_to_string
 from django.utils.html import strip_tags
 from django.utils import timezone
 from datetime import timedelta, date, datetime
+from django.utils.formats import date_format
 import uuid
 from django.http import JsonResponse
 from django.http import HttpResponse
@@ -330,7 +331,7 @@ def trip_detail(request, slug):
         focus_days.append({'dayprogram': dp, 'state': state})
 
     if dayprograms and not focus_days:
-        # de laatste dag van de trip ligt al vóór gisteren
+        # last day of the trip is before yesterday
         trip_ended = True
 
     default_view = 'day'
@@ -340,13 +341,17 @@ def trip_detail(request, slug):
     view_mode = request.GET.get('view', default_view)
 
     map_points = []
+    map_extra_points = []
+    simplified_locations =[]
+    map_track = []
+
     if view_mode == "map":
         for dp in dayprograms:
             bed = dp.bed_point
             if not bed:
                 continue
 
-            # Zelfde bed op opeenvolgende dagen: samenvoegen tot één stop
+            # same bed on subsequent days is one stop
             if map_points and map_points[-1]["id"] == bed.id:
                 map_points[-1]["last_day"] = dp.dayprogramnumber
                 map_points[-1]["last_date"] = dp.tripdate
@@ -362,6 +367,7 @@ def trip_detail(request, slug):
                 "first_date": dp.tripdate,
                 "last_date": dp.tripdate,
                 "url": reverse("tripapp:dayprogram_detail", args=[dp.id]),
+                "map_url": reverse("tripapp:trip_dayprogram_points", args=[trip.id, dp.id]),
             })
 
         for p in map_points:
@@ -377,6 +383,96 @@ def trip_detail(request, slug):
                 p["state"] = "future"
             del p["first_date"], p["last_date"]
 
+        bed_ids = {p["id"] for p in map_points}
+        for pt in trip.points.prefetch_related('dayprograms'):
+            if pt.id in bed_ids or pt.latitude is None or pt.longitude is None:
+                continue
+            first_dp = min(pt.dayprograms.all(), key=lambda d: d.tripdate, default=None)
+            map_extra_points.append({
+                "id": pt.id,
+                "name": pt.name,
+                "lat": float(pt.latitude),
+                "lng": float(pt.longitude),
+                "url": reverse("tripapp:dayprogram_detail", args=[first_dp.id]) if first_dp else None,
+                "date": date_format(first_dp.tripdate, "D d M") if first_dp else None,
+            })
+
+        if trip.date_from and trip.date_to:
+            points_list = list(trip.points.prefetch_related('dayprograms'))
+            for p in points_list:
+                dates = [dp.tripdate for dp in p.dayprograms.all()]
+                p.avg_tripdate = (
+                    sum(d.toordinal() for d in dates) / len(dates) if dates else None
+                )
+
+            points = sorted(points_list, key=lambda p: p.id)
+            projected_itinerary_points = sorted(
+                points_list, key=lambda p: (p.avg_tripdate is None, p.avg_tripdate)
+            )
+
+            start_of_day = timezone.make_aware(datetime.combine(trip.date_from, datetime.min.time()))
+            end_of_day = timezone.make_aware(datetime.combine(trip.date_to, datetime.max.time()))
+            trippers = trip.trippers.all()
+
+            locations_qs = Location.objects.filter(
+                tripper__in=trippers,
+                timestamp__range=(start_of_day, end_of_day),
+            )
+            last_location = locations_qs.order_by('-timestamp').first()
+            locations_version = last_location.timestamp.isoformat() if last_location else 'none'
+            locations_cache_key = f"trip_map_locations_{trip.id}_{locations_version}"
+
+            cached_locations = cache.get(locations_cache_key)
+            if cached_locations is not None:
+                simplified_ids, all_locations_count = cached_locations
+                simplified_locations = list(
+                    Location.objects.filter(id__in=simplified_ids).order_by('timestamp')
+                )
+                simplified_locations_count = len(simplified_ids)
+            else:
+                all_locations = list(locations_qs.order_by('timestamp'))
+                all_locations_count = len(all_locations)
+
+                coords = [(float(loc.latitude), float(loc.longitude)) for loc in all_locations]
+                simplified_coords = coords
+
+                if coords:
+                    cleaned = [coords[0]]
+                    for c in coords[1:]:
+                        if abs(c[0] - cleaned[-1][0]) > 1e-5 or abs(c[1] - cleaned[-1][1]) > 1e-5:
+                            cleaned.append(c)
+                    coords = cleaned
+
+                    if len(coords) > 5000:
+                        step = len(coords) // 5000
+                        coords = coords[::step]
+
+                    if len(coords) > 150:
+                        simplified_coords = rdp(coords, epsilon=0.01)
+                    else:
+                        simplified_coords = coords
+
+                latlon_set = {(float(lat), float(lon)) for lat, lon in simplified_coords}
+                for loc in all_locations:
+                    key = (float(loc.latitude), float(loc.longitude))
+                    if key in latlon_set:
+                        simplified_locations.append(loc)
+                        latlon_set.remove(key)
+
+                simplified_locations_count = len(simplified_locations)
+                cache.set(
+                    locations_cache_key,
+                    ([loc.id for loc in simplified_locations], all_locations_count),
+                    timeout=36000,
+                )
+    # Per tripper 1 line
+    tracks = {}
+    for loc in simplified_locations:
+        tracks.setdefault(loc.tripper_id, []).append(
+            [float(loc.longitude), float(loc.latitude)]   # MapLibre: eerst lng!
+        )
+    map_track = [line for line in tracks.values() if len(line) > 1]
+
     return render(request, 'tripapp/trip_detail.html', {
         'trip': trip,
         'dayprograms': dayprograms,
@@ -391,6 +487,8 @@ def trip_detail(request, slug):
         'focus_days': focus_days,
         'trip_ended': trip_ended,
         'map_points': map_points,
+        'map_extra_points': map_extra_points,
+        'map_track': map_track,
     })
 
 @login_required
@@ -889,16 +987,78 @@ def _version_token(queryset):
     return f"{agg['count']}-{agg['max_id']}"
 
 
+
+import math
+import numpy as np
+
+def rdp_importance(coords):
+    n = len(coords)
+    BIG = 1e9
+    if n < 3:
+        return [BIG] * n
+
+    arr = np.asarray(coords, dtype=float)
+    k = math.cos(math.radians(arr[n // 2, 0]))
+    x, y = arr[:, 1] * k, arr[:, 0]
+
+    imp = np.zeros(n)
+    imp[0] = imp[-1] = BIG
+    stack = [(0, n - 1, BIG)]
+    while stack:
+        s, e, parent = stack.pop()
+        if e <= s + 1:
+            continue
+        dx, dy = x[e] - x[s], y[e] - y[s]
+        px, py = x[s + 1:e] - x[s], y[s + 1:e] - y[s]
+        L = math.hypot(dx, dy)
+        d = np.hypot(px, py) if L == 0 else np.abs(dx * py - dy * px) / L
+        j = int(d.argmax())
+        idx = s + 1 + j
+        v = min(float(d[j]), parent)
+        imp[idx] = v
+        stack.append((s, idx, v))
+        stack.append((idx, e, v))
+    return imp.tolist()
+
+def build_tracks(trip):
+    today = timezone.localdate()
+    start = timezone.make_aware(datetime.combine(trip.date_from, datetime.min.time()))
+    end = timezone.make_aware(datetime.combine(trip.date_to, datetime.max.time()))
+
+    rows = (Location.objects
+            .filter(tripper__in=trip.trippers.all(), timestamp__range=(start, end))
+            .order_by('timestamp')
+            .values_list('tripper_id', 'timestamp', 'latitude', 'longitude'))
+
+    # groeperen per (tripper, dag)
+    chunks = {}
+    for tid, ts, lat, lon in rows.iterator():
+        day = timezone.localtime(ts).date()
+        pts = chunks.setdefault((tid, day), [])
+        lat, lon = float(lat), float(lon)
+        if not pts or abs(lat - pts[-1][0]) > 1e-5 or abs(lon - pts[-1][1]) > 1e-5:
+            pts.append((lat, lon))
+
+    per_tripper = {}
+    for (tid, day), pts in sorted(chunks.items()):
+        key = f"trip_track_{trip.id}_{tid}_{day}_{len(pts)}"
+        line = cache.get(key)
+        if line is None:
+            imp = rdp_importance(pts)
+            line = [[round(lo, 6), round(la, 6), round(i, 7)]
+                    for (la, lo), i in zip(pts, imp) if i >= MIN_EPS]
+            cache.set(key, line, timeout=None if day < today else 600)
+        per_tripper.setdefault(tid, []).extend(line)
+
+    return [l for l in per_tripper.values() if len(l) > 1]
+
 @is_in_tribe
 def trip_map_view(request, trip_id):
     trip = get_object_or_404(Trip, pk=trip_id)
     dayprograms = trip.dayprograms.all().order_by('dayprogramnumber')
     points = trip.points.none()
     projected_itinerary_points = trip.points.none()
-    simplified_locations = []
     photolocations = []
-    all_locations_count = 0
-    simplified_locations_count = 0
     preferred_map_view = 'osm'  # default
 
     if request.user.is_authenticated:
@@ -923,58 +1083,7 @@ def trip_map_view(request, trip_id):
         end_of_day = timezone.make_aware(datetime.combine(trip.date_to, datetime.max.time()))
         trippers = trip.trippers.all()
 
-        locations_qs = Location.objects.filter(
-            tripper__in=trippers,
-            timestamp__range=(start_of_day, end_of_day),
-        )
-        last_location = locations_qs.order_by('-timestamp').first()
-        locations_version = last_location.timestamp.isoformat() if last_location else 'none'
-        locations_cache_key = f"trip_map_locations_{trip.id}_{locations_version}"
-
-        cached_locations = cache.get(locations_cache_key)
-        if cached_locations is not None:
-            simplified_ids, all_locations_count = cached_locations
-            simplified_locations = list(
-                Location.objects.filter(id__in=simplified_ids).order_by('timestamp')
-            )
-            simplified_locations_count = len(simplified_ids)
-        else:
-            all_locations = list(locations_qs.order_by('timestamp'))
-            all_locations_count = len(all_locations)
-
-            coords = [(float(loc.latitude), float(loc.longitude)) for loc in all_locations]
-            simplified_coords = coords
-
-            if coords:
-                cleaned = [coords[0]]
-                for c in coords[1:]:
-                    if abs(c[0] - cleaned[-1][0]) > 1e-5 or abs(c[1] - cleaned[-1][1]) > 1e-5:
-                        cleaned.append(c)
-                coords = cleaned
-
-                if len(coords) > 5000:
-                    step = len(coords) // 5000
-                    coords = coords[::step]
-
-                if len(coords) > 150:
-                    simplified_coords = rdp(coords, epsilon=0.005)  # 500 meter
-                else:
-                    simplified_coords = coords
-
-            simplified_locations = []
-            latlon_set = {(float(lat), float(lon)) for lat, lon in simplified_coords}
-            for loc in all_locations:
-                key = (float(loc.latitude), float(loc.longitude))
-                if key in latlon_set:
-                    simplified_locations.append(loc)
-                    latlon_set.remove(key)
-
-            simplified_locations_count = len(simplified_locations)
-            cache.set(
-                locations_cache_key,
-                ([loc.id for loc in simplified_locations], all_locations_count),
-                timeout=36000,
-            )
+        map_track = build_tracks(trip)
 
         photolocations_qs = ImmichPhotos.objects.filter(
             tripper__in=trippers,
@@ -999,15 +1108,13 @@ def trip_map_view(request, trip_id):
         'trip': trip,
         'points': points,
         'projected_itinerary_points': projected_itinerary_points,
-        'locations': simplified_locations,
         'photolocations': photolocations,
-        'locations_truncated': all_locations_count > simplified_locations_count,
-        'max_locations': min(all_locations_count, simplified_locations_count),
         'country_coords': country_coords,
         'preferred_map_view': preferred_map_view,
         'CARTO_API_KEY': getattr(settings, 'CARTO_API_KEY', None),
         'dayprograms': dayprograms,
         'logged_on_tripper':logged_on_tripper,
+        'map_track': map_track,
     })
 
 
