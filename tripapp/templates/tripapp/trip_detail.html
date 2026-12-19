@@ -210,6 +210,70 @@
             color: gray;
             white-space: nowrap;
         }
+
+        .itinerary-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: .5rem;
+        }
+        .itinerary-header h2 { margin: 0; }
+
+        .view-switch-btn {
+            width: 26px;
+            height: 26px;
+            padding: 0;
+            border-radius: 50%;
+            background: transparent;
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            opacity: .6;
+            transition: opacity .15s, background-color .15s;
+        }
+        .view-switch-btn:hover,
+        .view-switch-btn[aria-expanded="true"] {
+            opacity: 1;
+            background: rgba(128,128,128,.15);
+        }
+        .view-switch-arrow {
+            width: 0;
+            height: 0;
+            border-left: 4.5px solid transparent;
+            border-right: 4.5px solid transparent;
+            border-top: 6px solid gray;
+            margin-top: 2px;
+        }
+
+        .view-switch-menu {
+            --bs-dropdown-min-width: 11rem;
+            --bs-dropdown-border-radius: 12px;
+            --bs-dropdown-border-color: var(--border-color);
+            font-size: 14px;
+        }
+        .view-switch-menu .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .view-check {
+            display: inline-block;
+            width: 1.1em;
+            color: #198754;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .view-switch-menu {
+                --bs-dropdown-bg: #2b2b2b;
+                --bs-dropdown-color: #e5e5e5;
+                --bs-dropdown-link-color: #e5e5e5;
+                --bs-dropdown-link-hover-bg: rgba(255,255,255,.08);
+                --bs-dropdown-link-hover-color: #fff;
+                --bs-dropdown-link-active-bg: rgba(255,255,255,.12);
+            }
+        }
         #trip-map { height: 70vh; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-color); }
         .map-pin {
             min-width: 26px; height: 26px; padding: 0 6px; box-sizing: border-box;
@@ -335,8 +399,51 @@
 
 
     <br />
-    <h2>{% trans "Itinerary" %}</h2>
+    <div class="itinerary-header">
+        <h2>{% trans "Itinerary" %}</h2>
 
+        <div class="dropdown">
+            <button type="button" class="view-switch-btn" data-bs-toggle="dropdown"
+                    aria-expanded="false" aria-label="{% trans 'Change view' %}"
+                    title="{% trans 'Change view' %}">
+                <span class="view-switch-arrow"></span>
+            </button>
+            <ul class="dropdown-menu view-switch-menu">
+                <li>
+                    <a class="dropdown-item" href="?view=day">
+                        <span class="view-check">
+                            {% if view_mode != "daynight" and view_mode != "dayvibe" and view_mode != "focus" and view_mode != "map" %}<i class="bi bi-check2"></i>{% endif %}
+                        </span>
+                        {% trans "All Days" %}
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="?view=daynight">
+                        <span class="view-check">{% if view_mode == "daynight" %}<i class="bi bi-check2"></i>{% endif %}</span>
+                        {% trans "Days & Nights" %}
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="?view=dayvibe">
+                        <span class="view-check">{% if view_mode == "dayvibe" %}<i class="bi bi-check2"></i>{% endif %}</span>
+                        {% trans "Vibe" %}
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="?view=focus">
+                        <span class="view-check">{% if view_mode == "focus" %}<i class="bi bi-check2"></i>{% endif %}</span>
+                        {% trans "From Today" %}
+                    </a>
+                </li>
+                <li>
+                    <a class="dropdown-item" href="?view=map">
+                        <span class="view-check">{% if view_mode == "map" %}<i class="bi bi-check2"></i>{% endif %}</span>
+                        {% trans "Map" %}
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
 
     {% if view_mode == "daynight" %}
 
