@@ -1,9 +1,9 @@
-Django>=3.2,<5.0
+Django>=5.2,<5.3
 psycopg2-binary
 dj-database-url
 django_extensions
 Pillow
-django_q
+django_q2
 requests
 python-dotenv
 django-crispy-forms

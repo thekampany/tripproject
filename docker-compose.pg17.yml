@@ -1,0 +1,76 @@
+services:
+
+  web:
+    image: thekampany/trippanion_web:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - static_volume:/usr/src/app/staticfiles
+      - media_volume:/usr/src/app/media
+      - .:/usr/src/app
+    expose:
+      - 8000
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    container_name: trippanion_web
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  qcluster:
+    image: thekampany/trippanion_web:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    entrypoint: []
+    container_name: trippanion_qcluster
+    command: python manage.py qcluster
+    init: true
+    env_file:
+     - .env
+    volumes:
+    - media_volume:/usr/src/app/media
+    depends_on:
+      web:
+        condition: service_healthy
+
+  nginx:
+    image: thekampany/trippanion_nginx:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    container_name: trippanion_nginx
+    ports:
+      - "8043:8043"
+    volumes:
+      - static_volume:/usr/src/app/staticfiles
+      - media_volume:/usr/src/app/media
+    depends_on:
+      - web
+
+  db:
+    image: postgres:17
+    container_name: trippanion_db17
+    volumes:
+      - tripapp_postgres17_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: tripappdb
+      POSTGRES_USER: tripappuser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD not set}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tripappuser -d tripappdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  static_volume:
+  media_volume:
+  tripapp_postgres17_data:

@@ -3,5 +3,5 @@ media/
 tripapp/__pycache__/
 .old
 *.tar
-
-
+__pycache__/
+*.py[cod]

@@ -43,7 +43,7 @@ class UserProfile(models.Model):
             ('focus', 'Focus (Today & Upcoming)'),
             ('map', 'Map (Birdsview)'),
         ],
-        default='osm',
+        default='day',
         help_text="Preferred itinerary view"
     )
     preferred_map_view = models.CharField(

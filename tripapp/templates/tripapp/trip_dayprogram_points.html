@@ -1,5 +1,6 @@
 {% load static %}
 {% load i18n %}
+{% load l10n %}
 <!DOCTYPE html>
 <html>
 <head>
@@ -1109,13 +1110,13 @@
         // Add markers from Django context
         var points = [
             {% for point in points %}
-                { "id": {{ point.id }}, "name": "{{ point.name|escapejs }}", "coords": [{{ point.latitude }}, {{ point.longitude }}], "marker_type": "{{ point.marker_type }}" },
+                { "id": {{ point.id }}, "name": "{{ point.name|escapejs }}", "coords": [{{ point.latitude|unlocalize }}, {{ point.longitude|unlocalize }}], "marker_type": "{{ point.marker_type }}" },
             {% endfor %}
         ];
         var locations = [
             {% for location in locations %}
                 {
-                    "coords": [{{ location.latitude }}, {{ location.longitude }}],
+                    "coords": [{{ location.latitude|unlocalize }}, {{ location.longitude|unlocalize }}],
                     "timestamp": "{{ location.timestamp }}"
                 },
            {% endfor %}
@@ -1124,7 +1125,7 @@
             {% for photolocation in photolocations %}
                 {% if photolocation.thumbnail %}
                     {
-                        "coords" : [{{ photolocation.latitude }}, {{ photolocation.longitude }}],
+                        "coords" : [{{ photolocation.latitude|unlocalize }}, {{ photolocation.longitude|unlocalize }}],
                         "timestamp" : "{{ photolocation.timestamp }}",
                         "immich_photo_id" : "{{ photolocation.immich_photo_id }}",
                         "immich_url" : "{{ photolocation.tripper.immich_url }}",
