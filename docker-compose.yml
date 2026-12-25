@@ -1,6 +1,6 @@
 services:
   web:
-    image: thekampany/trippanion_web:latest
+    image: thekampany/trippanion_web:v0.11.0
     volumes:
       - static_volume:/usr/src/app/staticfiles
       - media_volume:/usr/src/app/media
@@ -21,7 +21,7 @@ services:
       start_period: 40s
 
   qcluster:
-    image: thekampany/trippanion_web:latest
+    image: thekampany/trippanion_web:v0.11.0
     entrypoint: []
     container_name: trippanion_qcluster
     command: python manage.py qcluster
@@ -48,14 +48,14 @@ services:
     restart: unless-stopped
 
   db:
-    image: postgres:13
+    image: postgres:17
     container_name: trippanion_db
     volumes:
-      - tripapp_postgres_data:/var/lib/postgresql/data
+      - tripapp_postgres17_data:/var/lib/postgresql/data
     environment:
       POSTGRES_DB: tripappdb
       POSTGRES_USER: tripappuser
-      POSTGRES_PASSWORD: tripapppassword
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set}
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U tripappuser -d tripappdb"]
@@ -67,4 +67,4 @@ services:
 volumes:
   static_volume:
   media_volume:
-  tripapp_postgres_data:
+  tripapp_postgres17_data:
