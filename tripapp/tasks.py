@@ -3,7 +3,7 @@
 from django.utils import timezone
 from django.db import models
 from django_q.models import Schedule, Task
-from .models import Trip,Badge, Tripper, BadgeAssignment, Trip, Location, ImmichPhotos, BingoCard, BingoAnswer, LogEntry, DayProgram, OllamaJob
+from .models import Trip,Badge, Tripper, BadgeAssignment, Location, ImmichPhotos, BingoCard, BingoAnswer, LogEntry, DayProgram, OllamaJob
 from .models import User, ItineraryIdea, ItineraryIdeaDay, DayLocation, OvernightLocation, Checklist
 import requests
 from datetime import datetime, timedelta
@@ -21,6 +21,7 @@ import httpx
 import json
 from django.core.cache import cache
 import logging
+from django.utils.dateparse import parse_datetime
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,7 @@ def assign_badges():
     badges = Badge.objects.filter(assignment_date=today)
     active_trips = Trip.objects.filter(date_from__lte=today, date_to__gte=today)
 
-    if badges.exists(): 
+    if badges.exists():
         for badge in badges:
             for trip in active_trips:
                 trippers = trip.trippers.all()
@@ -56,23 +57,23 @@ def assign_badges():
     #assign badges for bingo answer uploads
     logs.append(f"Check assign Badges for BingoAnswer Uploads\n")
     bingoanswerbadges = Badge.objects.filter(
-        level='global', 
+        level='global',
         achievement_method='threshold',
         threshold_type='bingo_answer_uploads'
-    ).exclude(threshold_value__isnull=True)  
+    ).exclude(threshold_value__isnull=True)
 
-    if bingoanswerbadges.exists(): 
+    if bingoanswerbadges.exists():
         for badge in bingoanswerbadges:
             for trip in active_trips:
                 trippers = trip.trippers.all()
                 logs.append(f"Found {trippers.count()} trippers for trip: {trip.name}")
-                
+
                 for tripper in trippers:
                     logs.append(f"Checking for Badge {badge.name} for {tripper.name}.")
                     answer_count = BingoAnswer.objects.filter(tripper=tripper).count()
-                    
+
                     if answer_count >= badge.threshold_value:
-                        if not tripper.badges.filter(pk=badge.pk).exists(): 
+                        if not tripper.badges.filter(pk=badge.pk).exists():
                             tripper.badges.add(badge)
                             tripper.save()
                             BadgeAssignment.objects.create(tripper=tripper, badge=badge)
@@ -81,15 +82,15 @@ def assign_badges():
                         logs.append(f"Not enough answers yet")
     else:
         logs.append("No Badges for bingoanswers to be assigned")
-    
+
     #assign badges for log entries
     logs.append(f"\n")
     logs.append(f"Check assign Badges for adding Logs")
     logentrybadges = Badge.objects.filter(
-        level='global', 
+        level='global',
         achievement_method='threshold',
         threshold_type='log_entries'
-    ).exclude(threshold_value__isnull=True)  
+    ).exclude(threshold_value__isnull=True)
 
     if active_trips:
         for trip in active_trips:
@@ -99,7 +100,7 @@ def assign_badges():
                 for tripper in trippers:
                     logs.append(f"Checking for Badge {badge.name} for {tripper.name}.")
                     logentry_count = LogEntry.objects.filter(tripper=tripper).count()
-                    
+
                     if logentry_count >= badge.threshold_value:
                         if not BadgeAssignment.objects.filter(tripper=tripper, badge=badge).exists():
                             tripper.badges.add(badge)
@@ -116,10 +117,10 @@ def assign_badges():
     logs.append(f"\n")
     logs.append(f"Check assign Badges for Log Likes")
     loglikebadges = Badge.objects.filter(
-        level='global', 
+        level='global',
         achievement_method='threshold',
         threshold_type='log_likes'
-    ).exclude(threshold_value__isnull=True)  
+    ).exclude(threshold_value__isnull=True)
 
     if active_trips:
         for trip in active_trips:
@@ -130,7 +131,7 @@ def assign_badges():
                 for badge in loglikebadges:
                     logs.append(f"..for Badge {badge.name} with threshold {badge.threshold_value}")
                     if logentry.like_count() >= badge.threshold_value:
-                        tripper = logentry.tripper 
+                        tripper = logentry.tripper
                         if not BadgeAssignment.objects.filter(tripper=tripper, badge=badge).exists():
                             tripper.badges.add(badge)
                             tripper.save()
@@ -145,26 +146,26 @@ def assign_badges():
 
 
 
-    # Assign badges for having an API key 
+    # Assign badges for having an API key
     # to be replaced by for having locations or photos
     logs.append(f"\n")
     logs.append(f"Check assign Badges for Trippers with API key")
     api_key_badges = Badge.objects.filter(
-        level='global', 
+        level='global',
         achievement_method='threshold',
         threshold_type='tripper_has_api_key'
-    ).exclude(threshold_value__isnull=True)  
+    ).exclude(threshold_value__isnull=True)
     if active_trips:
         for api_key_badge in api_key_badges:
             for trip in active_trips:
                 trippers = trip.trippers.all()
                 logs.append(f"Checking API keys for {trippers.count()} trippers in trip: {trip.name}")
-                
+
                 for tripper in trippers:
                     logs.append(f"Checking for {tripper.name} ")
                     if tripper.dawarich_api_key or tripper.immich_api_key:
                         _, created = BadgeAssignment.objects.get_or_create(
-                            tripper=tripper, 
+                            tripper=tripper,
                             badge=api_key_badge
                         )
                         if created:
@@ -187,10 +188,10 @@ def assign_badges():
         threshold_type="trip_count"
     ).exclude(threshold_value__isnull=True)
 
-    if multiple_trips_badges.exists():  
-        trippers = Tripper.objects.annotate(trip_count=models.Count("trips")) 
+    if multiple_trips_badges.exists():
+        trippers = Tripper.objects.annotate(trip_count=models.Count("trips"))
 
-        assignments = []  
+        assignments = []
 
         for tripper in trippers:
             for multiple_trips_badge in multiple_trips_badges:
@@ -248,7 +249,7 @@ def fetch_locations_for_tripper():
 
                     try:
                         response = requests.get(url)
-                        response.raise_for_status()  
+                        response.raise_for_status()
                         data = response.json()
                     except requests.RequestException as e:
                         logs.append(f"HTTP error for tripper {tripper.id}: {e}")
@@ -320,7 +321,7 @@ def fetch_locations_for_tripper():
                     start_date = end_date
                     end_date += timedelta(hours=1)
 
-                    time.sleep(1) 
+                    time.sleep(1)
     logs.append(f"Task end")
 
     return "\n".join(logs)
@@ -328,6 +329,107 @@ def fetch_locations_for_tripper():
 if not Schedule.objects.filter(func='tripapp.tasks.fetch_locations_for_tripper').exists():
     Schedule.objects.create(
         func='tripapp.tasks.fetch_locations_for_tripper',
+        schedule_type=Schedule.HOURLY,
+        repeats=-1
+    )
+
+
+def fetch_ha_locations_for_tripper():
+    logs = []
+    today = timezone.now()
+    logs.append(f"Task start: {today}")
+    active_trips = Trip.objects.filter(date_from__lte=today, date_to__gte=today)
+
+    if not active_trips:
+        logs.append("No active trips")
+
+    for trip in active_trips:
+        logs.append(f"Trip: {trip.name}")
+        for tripper in trip.trippers.all():
+            if not (tripper.ha_url and tripper.ha_token and tripper.ha_entity_id):
+                logs.append("No homeassistant url, token, entity")
+                continue
+            if tripper.dawarich_url:
+                logs.append(f"{tripper.name} uses Dawarich; skipping Home Assistant")
+                continue
+
+            last_location = Location.objects.filter(tripper=tripper).order_by('-timestamp').first()
+            max_lookback = today - timedelta(days=7)
+            start_date = max(
+                last_location.timestamp if last_location else today - timedelta(days=1),
+                max_lookback,
+            )
+            logs.append(f"Fetching {tripper.name} from {start_date}")
+
+            try:
+                response = requests.get(
+                    f"{tripper.ha_url.rstrip('/')}/api/history/period/{start_date.isoformat()}",
+                    headers={"Authorization": f"Bearer {tripper.ha_token}"},
+                    params={
+                        "filter_entity_id": tripper.ha_entity_id,
+                        "end_time": today.isoformat(),
+                        "significant_changes_only": "0",
+                    },
+                    timeout=30,
+                )
+                response.raise_for_status()
+                data = response.json()
+            except requests.RequestException as e:
+                logs.append(f"HTTP error for tripper {tripper.id}: {e}")
+                continue
+            except ValueError:
+                logs.append(f"Invalid JSON response for tripper {tripper.id}")
+                continue
+
+            if not data:
+                logs.append(f"No data returned for {tripper.name}")
+                continue
+
+            tolerance = 0.0001
+            previous_lat = last_location.latitude if last_location else None
+            previous_long = last_location.longitude if last_location else None
+            location_count = 0
+
+            for state in data[0]:  # one list per entity
+                attrs = state.get('attributes') or {}
+                try:
+                    current_lat = float(attrs['latitude'])
+                    current_long = float(attrs['longitude'])
+                    timestamp = parse_datetime(state['last_updated'])
+                    accuracy = float(attrs.get('gps_accuracy') or 0)
+                except (KeyError, TypeError, ValueError):
+                    continue
+
+                # HA also returns the state as it was at start_date: skip it
+                if timestamp is None or timestamp <= start_date:
+                    continue
+                if accuracy > 100:  # meters
+                    continue
+
+                if (
+                    previous_lat is None
+                    or previous_long is None
+                    or abs(current_lat - float(previous_lat)) >= tolerance
+                    or abs(current_long - float(previous_long)) >= tolerance
+                ):
+                    Location.objects.create(
+                        tripper=tripper,
+                        latitude=current_lat,
+                        longitude=current_long,
+                        timestamp=timestamp,
+                    )
+                    previous_lat, previous_long = current_lat, current_long
+                    location_count += 1
+
+            logs.append(f"Processed {len(data[0])} states, added {location_count}")
+
+    logs.append("Task end")
+    return "\n".join(logs)
+
+
+if not Schedule.objects.filter(func='tripapp.tasks.fetch_ha_locations_for_tripper').exists():
+    Schedule.objects.create(
+        func='tripapp.tasks.fetch_ha_locations_for_tripper',
         schedule_type=Schedule.HOURLY,
         repeats=-1
     )
@@ -531,7 +633,7 @@ def fetch_and_store_yesterdays_weather():
                 "sunset": sunset,
             }
 
-            dp.recorded_weather = data  
+            dp.recorded_weather = data
             dp.recorded_weather_text = description
             dp.save()
             logs.append(f"Weather recorded for {dp.tripdate}")
@@ -594,7 +696,7 @@ def process_bingocard_response(task):
     if job.status != "done":
         return
 
-    # Strip  ```json and ``` 
+    # Strip  ```json and ```
     answer = job.answer.strip()
     if answer.startswith('```json'):
         answer = answer[7:].strip()
@@ -678,7 +780,7 @@ def process_generated_itinerary(task):
 
 def process_checklist_suggestions(task):
     job_id       = task.args[0]
-    checklist_id = task.args[1]   
+    checklist_id = task.args[1]
 
     job       = OllamaJob.objects.get(id=job_id)
     checklist = Checklist.objects.get(id=checklist_id)

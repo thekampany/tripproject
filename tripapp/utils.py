@@ -578,7 +578,7 @@ def distance_per_day(tripper, day: date) -> float:
     return round(total_km, 2)
 
 def distance_per_tripper(tripper, tripstartdate, tripenddate) -> float:
-    locations = (
+    points = list(
         Location.objects
         .filter(
             tripper=tripper,
@@ -589,16 +589,22 @@ def distance_per_tripper(tripper, tripstartdate, tripenddate) -> float:
         .values_list('latitude', 'longitude')
     )
 
-    total_km = 0.0
-    points = list(locations)
+    if not points:
+        return 0.0
 
-    for i in range(len(points) - 1):
-        lat1, lon1 = points[i]
-        lat2, lon2 = points[i + 1]
-        total_km += haversine(lat1, lon1, lat2, lon2)
+    # 0.0 is a valid coordinate, so check for None explicitly
+    if tripper.home_location_lat is not None and tripper.home_location_lon is not None:
+        home = (tripper.home_location_lat, tripper.home_location_lon)
+        points = [home, *points]
+        if tripenddate < timezone.localdate():
+            points.append(home)
+
+    total_km = sum(
+        haversine(lat1, lon1, lat2, lon2)
+        for (lat1, lon1), (lat2, lon2) in zip(points, points[1:])
+    )
 
     return round(total_km, 2)
-
 
 def get_latest_github_version(repo="thekampany/tripproject"):
     cache_key = "github_latest_version"

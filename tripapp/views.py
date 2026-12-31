@@ -13,7 +13,7 @@ from .forms import QuestionForm, PointForm, BingoCardForm
 from .forms import BadgeAssignmentFormSet, LogEntryForm
 from .forms import BadgeplusQForm, QuestionplusBForm
 from .forms import LinkForm, RouteForm, SuggestionForm, TripExpenseForm, TripUpdateForm, UserUpdateForm, ScheduledItemForm, ScheduledItemFlightForm
-from .forms import TripperDocumentForm, TripBudgetForm, ThingToDoForm
+from .forms import TripperDocumentForm, TripDocumentForm, TripBudgetForm, ThingToDoForm, LinkEditForm, TripDocumentEditForm
 from .serializers import TripOutlineSerializer
 from .serializers import TripSerializer, TripMapDataSerializer, LogEntryLikeSerializer
 
@@ -112,6 +112,13 @@ from django.utils.hashable import make_hashable
 
 from .ics import build_calendar
 from .models import CalendarFeedToken
+
+from django.utils.http import url_has_allowed_host_and_scheme
+
+
+import hashlib
+
+
 
 
 logger = logging.getLogger(__name__)
@@ -256,6 +263,28 @@ def invite_to_tribe(request):
     tribes = request.user.userprofile.tribes.all()
     return render(request, 'tripapp/invite_to_tribe.html', {'tribes': tribes})
 
+
+def get_past_distance(tripper, past_trips):
+    relevant = sorted(
+        (t.id, t.date_from, t.date_to)
+        for t in past_trips
+        if t.is_tripper and t.date_from and t.date_to
+    )
+    if not relevant:
+        return 0
+
+    signature = hashlib.md5(repr(relevant).encode()).hexdigest()
+    cache_key = f"past_distance:{tripper.pk}:{signature}"
+
+    return cache.get_or_set(
+        cache_key,
+        lambda: sum(
+            distance_per_tripper(tripper, date_from, date_to)
+            for _, date_from, date_to in relevant
+        ),
+        timeout=60 * 60 * 24 * 30,
+    )
+
 @login_required
 def trip_list(request):
     user_profile = request.user.userprofile
@@ -277,23 +306,38 @@ def trip_list(request):
         trip.is_tripper = tripper in trip.trippers.all() if tripper else False
         trip.country_codes_list = trip.country_codes.split(',') if trip.country_codes else []
 
-    upcoming = [t for t in trips if t.date_to and t.date_to >= today]
-    past     = [t for t in trips if not t.date_to or t.date_to < today]
+    upcoming = sorted(
+        (t for t in trips if t.date_to and t.date_to >= today),
+        key=lambda t: t.date_from or t.date_to,
+    )
+    past = [t for t in trips if not t.date_to or t.date_to < today]
 
-    category = "roadtrip"
-    background_image_url = get_random_unsplash_image(category)
-    enable_admin = settings.ENABLE_ADMIN
+    ongoing = any(t.date_from and t.date_from <= today for t in upcoming)
+    next_trip = next((t for t in upcoming if t.date_from and t.date_from > today), None)
+
+    days_until_next = (next_trip.date_from - today).days if next_trip else None
+
+    distance_unit = settings.DISTANCE_UNIT if settings.DISTANCE_UNIT in ('km', 'mi') else None
+    past_distance = None
+    if distance_unit:
+        past_distance = get_past_distance(tripper, past)
+        if distance_unit == 'mi':
+            past_distance /= 1.609
 
     return render(request, 'tripapp/trip_list.html', {
         'tribes': tribes,
         'trips': trips,
         'upcoming': upcoming,
+        'ongoing': ongoing,
         'past': past,
-        'background_image_url': background_image_url,
+        'background_image_url': get_random_unsplash_image(settings.UNSPLASH_CATEGORY),
         'tripper':tripper,
         'logged_on_tripper':tripper,
         "only_mine": only_mine,
-        "enable_admin": enable_admin
+        "enable_admin": settings.ENABLE_ADMIN,
+        'days_until_next': days_until_next,
+        'past_distance': past_distance,
+        'distance_unit': distance_unit
         })
 
 
@@ -1759,24 +1803,6 @@ def add_badge_and_question(request, dayprogram_id):
         'dayprogram': dayprogram
     })
 
-@is_in_tribe
-def add_link(request, dayprogram_id):
-    dayprogram = get_object_or_404(DayProgram, pk=dayprogram_id)
-
-    if request.method == 'POST':
-        form = LinkForm(request.POST, request.FILES)
-        if form.is_valid():
-            link = form.save(commit=False)
-            link.dayprogram = dayprogram
-            link.save()
-            return redirect('tripapp:trip_dayprograms', trip_id=dayprogram.trip.id)
-    else:
-        form = LinkForm(dayprogram=dayprogram)
-
-    return render(request, 'tripapp/add_link.html', {
-        'form': form,
-        'dayprogram': dayprogram
-    })
 
 @is_in_tribe
 def edit_link(request, dayprogram_id, link_id):
@@ -2194,13 +2220,92 @@ def trip_documents_view(request, trip_id):
     if filter_category:
         trip_documents = trip_documents.filter(category=filter_category)
         tripper_documents = tripper_documents.filter(category=filter_category)
+        trip_notes = trip_notes.filter(category=filter_category)
+
+    trippers_on_this_trip = trip.trippers.all()
+    trippers_names = [tripper.name for tripper in trippers_on_this_trip]
+    logged_on_tripper = Tripper.objects.filter(name=request.user.username).first()
 
     return render(request, 'tripapp/trip_documents.html', {
         'trip': trip,
         'trip_documents': trip_documents,
         'tripper_documents': tripper_documents,
         'trip_notes':trip_notes,
+        'trippers_names': trippers_names,
+        'logged_on_tripper' : logged_on_tripper,
     })
+
+@is_in_tribe
+def trip_document_add(request, slug, dayprogram_id=None):
+    trip = get_object_or_404(Trip, slug=slug)
+    if not trip.trippers.filter(user=request.user).exists():
+        raise PermissionDenied
+
+    day = None
+    if dayprogram_id:
+        day = get_object_or_404(DayProgram, pk=dayprogram_id, trip=trip)
+
+    form = TripDocumentForm(request.POST or None, request.FILES or None,
+            trip=trip, initial={'day': day}, kind=request.GET.get('type'),
+    )
+
+    if request.method == 'POST' and form.is_valid():
+        form.save(trip, request.user)
+        next_url = request.GET.get('next')
+        if next_url and url_has_allowed_host_and_scheme(
+                next_url, allowed_hosts={request.get_host()},
+                require_https=request.is_secure()):
+            return redirect(next_url)
+        return redirect('tripapp:trip_documents', trip_id=trip.id)
+
+    return render(request, 'tripapp/trip_document_form.html', {'form': form, 'trip': trip})
+
+def _member_trip(request, slug):
+    trip = get_object_or_404(Trip, slug=slug)
+    if not trip.trippers.filter(user=request.user).exists():
+        raise PermissionDenied
+    return trip
+
+def _get_item(trip, kind, pk):
+    if kind == 'link':
+        return get_object_or_404(Link, pk=pk, dayprogram__trip=trip)
+    if kind == 'doc':
+        return get_object_or_404(TripDocument, pk=pk, trip=trip)
+    raise Http404
+
+@login_required
+def document_manage(request, slug):
+    trip = _member_trip(request, slug)
+    return render(request, 'tripapp/document_manage.html', {
+        'trip': trip,
+        'links': Link.objects.filter(dayprogram__trip=trip)
+                     .select_related('dayprogram').order_by('dayprogram__tripdate'),
+        'docs': trip.documents.order_by('title'),
+    })
+
+@login_required
+def document_edit(request, slug, kind, pk):
+    trip = _member_trip(request, slug)
+    item = _get_item(trip, kind, pk)
+    extra = {'dayprogram': item.dayprogram} if kind == 'link' else {}
+    form_class = LinkEditForm if kind == 'link' else TripDocumentEditForm
+    form = form_class(request.POST or None, request.FILES or None, instance=item, **extra)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return redirect('tripapp:document_manage', slug=trip.slug)
+    return render(request, 'tripapp/document_edit.html', {'form': form, 'trip': trip})
+
+@login_required
+@require_POST
+def document_delete(request, slug, kind, pk):
+    trip = _member_trip(request, slug)
+    item = _get_item(trip, kind, pk)
+    file = item.document
+    item.delete()
+    if file:
+        file.delete(save=False)
+    return redirect('tripapp:document_manage', slug=trip.slug)
+
 
 @is_in_tribe
 def add_or_edit_scheduled_item(request, dayprogram_id, scheduled_item_id=None):

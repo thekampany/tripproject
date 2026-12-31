@@ -46,8 +46,8 @@
 <!--add expense-->
 <a href="{% url 'tripapp:add_expense' trip.id tripper.id %}?next=balance" class="btn">{% trans "Add New Expense" %}</a>
 &nbsp;
-<br>
-<p><a href="#" id="toggle-filter" style="color: gray; cursor: pointer;">Filter</a></p>
+<a href="#" id="toggle-filter" class="btn">Filter</a>
+<br /><br />
 
 <form method="get" class="form-inline mb-4" id="filter-form">
     <div class="form-group mr-2">
@@ -118,7 +118,7 @@ document.getElementById("toggle-filter").addEventListener("click", function (e) 
                         {{ expense.amount }}&nbsp;{{ expense.currency }}
                     </span>
                 {% endif %}
-            </td>            
+            </td>
             <td style="vertical-align: top; padding-right: 10px;">{{ expense.date|date:"d-M" }}</td>
             <td style="vertical-align: top; padding-right: 10px;">
                 {% if expense.receipt %}

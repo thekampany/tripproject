@@ -7,7 +7,7 @@ from django.utils.crypto import get_random_string
 import uuid
 import requests
 from decimal import Decimal
-from django.conf import settings
+
 from PIL import Image as PilImage, ImageOps
 
 from io import BytesIO
@@ -204,10 +204,14 @@ class Tripper(models.Model):
     photo = models.ImageField(upload_to='tripper_photos/', null=True, blank=True)
     is_trip_admin = models.BooleanField(default=False)
     user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True)
+
     dawarich_url = models.URLField(help_text="Enter dawarich-url including api/v/points if you use Dawarich and want to see locations where you have been displayed on the map", null=True, blank=True)
     dawarich_api_key = models.CharField(max_length=100,help_text="dawarich-api-key", null=True, blank=True)
     immich_url = models.URLField(help_text="Enter immich-url in order to see locations where you took a picture plotted on the trip map", null=True, blank=True)
     immich_api_key = models.CharField(max_length=100, help_text="immich-api-key", null=True, blank=True)
+    ha_url = models.URLField(help_text="Base URL of your Home Assistant, e.g. https://ha.example.com",null=True, blank=True)
+    ha_token = models.CharField(max_length=255, help_text="Home Assistant long-lived access token",null=True, blank=True)
+    ha_entity_id = models.CharField(max_length=255, help_text="e.g. device_tracker.my_phone or person.jan",null=True, blank=True)
     currency = models.CharField(max_length=10, null=True, blank=True)
     home_location = models.CharField(max_length=255, null=True, blank=True, help_text="Name/address of home location. Will be used as starting point for brainstorm map")
     home_location_lat = models.FloatField(null=True, blank=True)
@@ -782,12 +786,10 @@ class TripDocument(models.Model):
     title       = models.CharField(max_length=200)
     content     = models.TextField(blank=True)
     document    = models.FileField(upload_to='trip_documents/', blank=True, null=True)
-    created_by  = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True
-    )
+    created_by  = models.ForeignKey(settings.AUTH_USER_MODEL,on_delete=models.SET_NULL,null=True)
     created_at  = models.DateTimeField(auto_now_add=True)
+    url = models.URLField(blank=True)
+    category = models.CharField(max_length=20,choices=Link.CATEGORY_CHOICES, blank=True,default='')
 
     def __str__(self):
         return f"{self.trip.name} — {self.title}"

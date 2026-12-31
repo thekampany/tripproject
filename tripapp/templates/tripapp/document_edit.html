@@ -1,0 +1,11 @@
+{% extends "base_generic.html" %}
+{% load crispy_forms_tags %}
+{% block content %}
+<h2>Edit</h2>
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {{ form|crispy }}
+  <button type="submit" class="btn">Save</button>
+  <a href="{% url 'tripapp:document_manage' trip.slug %}">Cancel</a>
+</form>
+{% endblock %}

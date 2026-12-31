@@ -1,0 +1,43 @@
+{% extends "base_generic.html" %}
+{% load static %}
+{% load crispy_forms_tags %}
+{% load i18n %}
+{% block content %}
+
+    <h2>
+      {% if request.GET.type == "link" %}
+        {% trans "Add Link" %}
+      {% elif request.GET.type == "file" %}
+        {% trans "Add Document" %}
+      {% else %}
+        {% trans "Add Link or Document" %}
+      {% endif %}
+    </h2>
+    <br /><br />
+
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {{ form|crispy }}
+      <button type="submit" class="btn">Save</button>
+    </form>
+    <script>
+      const day = document.getElementById('id_day');
+      const item = document.getElementById('id_scheduled_item');
+      const allItems = Array.from(item.options);
+
+      function filterItems() {
+        const selected = item.value;
+        const visible = allItems.filter(
+          o => !o.value || !day.value || o.dataset.day === day.value
+        );
+        item.replaceChildren(...visible);
+        item.value = visible.some(o => o.value === selected) ? selected : '';
+      }
+
+      day.addEventListener('change', filterItems);
+      filterItems();
+    </script>
+    <br />
+    <br /><br />
+
+{% endblock %}

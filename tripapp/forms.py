@@ -18,6 +18,7 @@ from .models import TripExpense
 from .models import TripBudget
 from .models import ScheduledItem
 from .models import TripperDocument
+from .models import TripDocument
 from .models import ThingToDo
 from .models import UserProfile
 from django.contrib.auth.models import User
@@ -31,7 +32,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from django.conf import settings
+
 from django_select2.forms import Select2MultipleWidget, Select2Widget
 
 from .utils import country_choices
@@ -45,7 +46,7 @@ TZ_CHOICES = [("", _("— trip default —"))] + [
 class TripperForm(forms.ModelForm):
     class Meta:
         model = Tripper
-        fields = ['photo','currency', 'home_location', 'home_location_lat', 'home_location_lon','dawarich_url', 'dawarich_api_key', 'immich_url', 'immich_api_key']
+        fields = ['photo','currency', 'home_location', 'home_location_lat', 'home_location_lon','dawarich_url', 'dawarich_api_key', 'immich_url', 'immich_api_key','ha_url', 'ha_token', 'ha_entity_id']
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['dawarich_url'].initial = 'https://your-dawarich-url.com/api/v1/points'
@@ -317,8 +318,6 @@ class QuestionForm(forms.ModelForm):
                 models.Q(level='tribal', tribe=tribe)
             )
 
-from crispy_forms.helper import FormHelper
-from crispy_forms.layout import Layout, Row, Column, Submit, HTML
 
 class PointForm(forms.ModelForm):
     MARKER_TYPE_CHOICES = [
@@ -399,8 +398,6 @@ class BaseBadgeAssignmentFormSet(BaseInlineFormSet):
         kwargs['tripper'] = self.tripper
         return super()._construct_form(i, **kwargs)
 
-
-from django.forms import inlineformset_factory
 
 BadgeAssignmentFormSet = inlineformset_factory(
     Tripper,
@@ -601,6 +598,19 @@ class ScheduledItemFlightForm(ScheduledItemForm):
         self.fields['start_timezone'].required = True
         self.fields['end_timezone'].required = True
 
+from pathlib import Path
+from django import forms
+from django.core.files.uploadedfile import UploadedFile
+
+MAX_SIZE = 10 * 1024 * 1024  # 10 MB
+
+SIGNATURES = {
+    ".pdf": b"%PDF-",
+    ".png": b"\x89PNG\r\n\x1a\n",
+    ".jpg": b"\xff\xd8\xff",
+    ".jpeg": b"\xff\xd8\xff",
+}
+
 class TripperDocumentForm(forms.ModelForm):
     class Meta:
         model = TripperDocument
@@ -608,25 +618,164 @@ class TripperDocumentForm(forms.ModelForm):
         widgets = {
             'description': forms.TextInput(attrs={'placeholder': 'documentdescription...'}),
         }
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["document"].widget.attrs["accept"] = ".pdf,.txt,.png,.jpg,.jpeg"
 
-    def clean_document(self):
-        file = self.cleaned_data.get("document")
-
-        if not file:
+        if not isinstance(file, UploadedFile):
             return file
 
-        allowed_extensions = (".pdf", ".txt", ".png", ".jpg", ".jpeg")
+        if file.size > MAX_SIZE:
+            raise forms.ValidationError("Filesize max 10 MB.")
 
-        if not file.name.lower().endswith(allowed_extensions):
-            raise forms.ValidationError(
-                "Allowed file types: PDF, TXT, PNG, JPG"
-            )
+        ext = Path(file.name).suffix.lower()
+        if ext != ".txt" and ext not in SIGNATURES:
+            raise forms.ValidationError("Allowed: PDF, TXT, PNG, JPG.")
+
+        file.seek(0)
+        data = file.read()
+        file.seek(0)
+
+        if ext == ".txt":
+            try:
+                data.decode("utf-8")
+            except UnicodeDecodeError:
+                raise forms.ValidationError("Not a valid UTF-8 textfile.")
+            if b"\x00" in data:
+                raise forms.ValidationError("Not a textfile.")
+        elif not data.startswith(SIGNATURES[ext]):
+            raise forms.ValidationError("Content is not matching extension.")
 
         return file
 
+
+class ScheduledItemSelect(forms.Select):
+    def create_option(self, name, value, *args, **kwargs):
+        option = super().create_option(name, value, *args, **kwargs)
+        if value:
+            option['attrs']['data-day'] = value.instance.dayprogram_id
+        return option
+
+class TripDocumentForm(forms.Form):
+    title = forms.CharField(max_length=200, required=False, label="Title")
+    url = forms.URLField(required=False, label="Link")
+    document = forms.FileField(required=False, label="File")
+    category = forms.ChoiceField(
+        choices=Link.CATEGORY_CHOICES, required=False,
+        label="Category"
+    )
+    day = forms.ModelChoiceField(
+        queryset=DayProgram.objects.none(), required=False,
+        label="Day", empty_label="All days of the trip",
+    )
+    scheduled_item = forms.ModelChoiceField(
+        queryset=ScheduledItem.objects.none(), required=False,
+        label="Scheduled item", empty_label="No scheduled item (optional)",
+        widget=ScheduledItemSelect,
+    )
+    def __init__(self, *args, trip, kind=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        days = DayProgram.objects.filter(trip=trip).order_by('tripdate')
+        self.fields['day'].queryset = days
+        self.fields['day'].label_from_instance = lambda d: f"{d.tripdate:%d-%m}"
+
+        if kind == 'link':
+            del self.fields['document']
+        elif kind == 'file':
+            del self.fields['url']
+
+        self.fields['scheduled_item'].queryset = ScheduledItem.objects.filter(
+            dayprogram__trip=trip
+        ).select_related('dayprogram').order_by('dayprogram__tripdate', 'pk')
+        self.fields['scheduled_item'].label_from_instance = (
+            lambda i: f"{i.dayprogram.tripdate:%d-%m} {i}"
+        )
+        if 'document' in self.fields:
+            self.fields['document'].widget.attrs['accept'] = ".pdf,.txt,.png,.jpg,.jpeg"
+
+    def clean_document(self):
+        file = self.cleaned_data.get('document')
+        if not isinstance(file, UploadedFile):
+            return file
+
+        if file.size > MAX_SIZE:
+            raise forms.ValidationError("Filesize max 10 MB.")
+
+        ext = Path(file.name).suffix.lower()
+        if ext != ".txt" and ext not in SIGNATURES:
+            raise forms.ValidationError("Allowed: PDF, TXT, PNG, JPG.")
+
+        file.seek(0)
+        data = file.read()
+        file.seek(0)
+
+        if ext == ".txt":
+            try:
+                data.decode("utf-8")
+            except UnicodeDecodeError:
+                raise forms.ValidationError("Not a valid UTF-8 textfile.")
+            if b"\x00" in data:
+                raise forms.ValidationError("Not a textfile.")
+        elif not data.startswith(SIGNATURES[ext]):
+            raise forms.ValidationError("Content is not matching extension.")
+
+        return file
+
+    def clean(self):
+        cleaned = super().clean()
+        item = cleaned.get('scheduled_item')
+        if item:
+            if not cleaned.get('day'):
+                cleaned['day'] = item.dayprogram
+            elif cleaned['day'] != item.dayprogram:
+                self.add_error('scheduled_item', "This item belongs to another day.")
+        if not any(cleaned.get(f) for f in ('url', 'document', 'content')) \
+                and 'document' not in self.errors:
+            raise forms.ValidationError("Add a link or file.")
+        if cleaned.get('day') and not (cleaned.get('url') or cleaned.get('document')) \
+                and not self.errors:
+            raise forms.ValidationError("Choose a link or file for a specific day.")
+        return cleaned
+
+    def save(self, trip, user):
+        d = self.cleaned_data
+        if d['day']:
+            return Link.objects.create(
+                dayprogram=d['day'],
+                url=d.get('url', '') or None,
+                document=d.get('document'),
+                description="\n".join(filter(None, [d['title'], d['content']])),
+                category=d['category'],
+                scheduled_item=d.get('scheduled_item'),
+            )
+        file = d.get('document')
+        return TripDocument.objects.create(
+            trip=trip,
+            title=d['title'] or (file.name if file else "Note"),
+            content=d['content'],
+            url=d.get('url', ''),
+            category=d['category'],
+            document=file,
+            created_by=user,
+            scheduled_item=d.get('scheduled_item'),
+        )
+
+class LinkEditForm(LinkForm):
+    clean_document = TripDocumentForm.clean_document
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get('url') and not cleaned.get('document') and not self.errors:
+            raise forms.ValidationError("Add a link or file.")
+        return cleaned
+
+class TripDocumentEditForm(forms.ModelForm):
+    clean_document = TripDocumentForm.clean_document
+
+    class Meta:
+        model = TripDocument
+        fields = ['title', 'content', 'url', 'document', 'category']
 
 from .models import TripOutline, TripOutlineItem
 

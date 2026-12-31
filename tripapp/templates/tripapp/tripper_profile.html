@@ -25,43 +25,76 @@
 
 <h2>{% trans "Settings" %}</h2>
 <p>&nbsp;</p>
-<details class="section" {% if form.errors %}open{% endif %}>
-  <summary>{% trans "Profile" %}</summary>
-  <div class="section-body">
-    {% if tripper.photo %}
-      <p><img src="{{ tripper.photo.url }}" alt="{{ tripper.name }}'s photo" height="100"></p>
-    {% else %}
-      <p><img src="{% static 'profile.png' %}" height="100"></p>
-    {% endif %}
+<form method="post" enctype="multipart/form-data" id="settings-form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
 
-    <form method="post" enctype="multipart/form-data">
-      {% csrf_token %}
+  <details class="section" {% if form.errors %}open{% endif %}>
+    <summary>{% trans "Profile" %}</summary>
+    <div class="section-body">
+      {% if tripper.photo %}
+        <p><img src="{{ tripper.photo.url }}" alt="{{ tripper.name }}'s photo" height="100"></p>
+      {% else %}
+        <p><img src="{% static 'profile.png' %}" height="100"></p>
+      {% endif %}
 
       {% for field in form %}
-          {% if field.name == 'home_location_lat' or field.name == 'home_location_lon' %}
-              <input type="hidden" name="{{ field.html_name }}"
-                     id="{{ field.auto_id }}" value="{{ field.value|default:'' }}">
-          {% elif field.name != 'home_location' %}
-              {{ field|as_crispy_field }}
-          {% endif %}
+        {% if field.name == 'home_location_lat' or field.name == 'home_location_lon' %}
+          <input type="hidden" name="{{ field.html_name }}"
+                 id="{{ field.auto_id }}" value="{{ field.value|default:'' }}">
+        {% elif field.name == 'home_location' %}
+        {% elif 'immich' in field.name or 'dawarich' in field.name %}
+        {% elif 'homeassistant' in field.name or 'home_assistant' in field.name or field.name|slice:":3" == 'ha_' %}
+        {% else %}
+          {{ field|as_crispy_field }}
+        {% endif %}
       {% endfor %}
+
       <div id="address-section" class="address-field" style="margin-bottom: 1rem;">
-          <label for="id_address">Home Location</label>
-          <div id="address-field-container">
-              <input type="text" id="id_address" placeholder="Enter home address..."
-                    value="{{ tripper.home_location|default:'' }}"
-                    style="width: 100%; box-sizing: border-box;">
-              <input type="hidden" id="id_home_location" name="home_location"
-                    value="{{ tripper.home_location|default:'' }}">
-              <div id="address-results" style="border: 1px solid #ccc; max-height: 200px; overflow-y: auto; color: black; background: white; position: absolute; z-index: 1000; width: 100%; display: none;"></div>
-          </div>
-          <small class="form-text text-muted">Enter your home address to set your home location on the map.</small>
+        <label for="id_address">{% trans "Home Location" %}</label>
+        <div id="address-field-container" style="position: relative;">
+          <input type="text" id="id_address" placeholder="{% trans 'Enter home address...' %}"
+                 value="{{ tripper.home_location|default:'' }}"
+                 style="width: 100%; box-sizing: border-box;">
+          <input type="hidden" id="id_home_location" name="home_location"
+                 value="{{ tripper.home_location|default:'' }}">
+          <div id="address-results" style="border: 1px solid #ccc; max-height: 200px; overflow-y: auto; color: black; background: white; position: absolute; z-index: 1000; width: 100%; display: none;"></div>
+        </div>
+        <small class="form-text text-muted">{% trans "Enter your home address to set your home location on the map." %}</small>
       </div>
-      <p>&nbsp;</p>
-      <button type="submit" class="btn">Save Profile</button>
-    </form>
-  </div>
-</details>
+      <button type="submit" class="btn">{% trans "Save" %}</button>
+    </div>
+  </details>
+
+  <details class="section">
+    <summary>{% trans "Photo integration" %}</summary>
+    <div class="section-body">
+      <h4>Immich</h4>
+      {% for field in form %}
+        {% if 'immich' in field.name %}{{ field|as_crispy_field }}{% endif %}
+      {% endfor %}
+      <button type="submit" class="btn">{% trans "Save" %}</button>
+    </div>
+  </details>
+
+  <details class="section">
+    <summary>{% trans "Location tracking integration" %}</summary>
+    <div class="section-body">
+      <h4>Dawarich</h4>
+      {% for field in form %}
+        {% if 'dawarich' in field.name %}{{ field|as_crispy_field }}{% endif %}
+      {% endfor %}
+
+      <h4>Home Assistant</h4>
+      {% for field in form %}
+        {% if 'homeassistant' in field.name or 'home_assistant' in field.name or field.name|slice:":3" == 'ha_' %}
+          {{ field|as_crispy_field }}
+        {% endif %}
+      {% endfor %}
+      <button type="submit" class="btn">{% trans "Save" %}</button>
+    </div>
+  </details>
+</form>
 
 <details class="section">
   <summary>{% trans "Documents" %}</summary>
@@ -199,6 +232,13 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
+document.querySelectorAll('#settings-form .is-invalid').forEach(function (el) {
+    el.closest('details').open = true;
+});
+
+document.getElementById('settings-form').addEventListener('invalid', function (e) {
+    e.target.closest('details').open = true;
+}, true);
 
 document.querySelectorAll('.copy-url-btn').forEach(function (btn) {
     btn.addEventListener('click', function () {

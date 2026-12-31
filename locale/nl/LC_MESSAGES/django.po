@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 14:19+0100\n"
+"POT-Creation-Date: 2026-12-31 13:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,31 +18,31 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: tripapp/forms.py:41
+#: tripapp/forms.py:42
 msgid "— trip default —"
 msgstr ""
 
-#: tripapp/forms.py:224
+#: tripapp/forms.py:225
 msgid "Your answer here..."
 msgstr "Typ hier je antwoord..."
 
-#: tripapp/forms.py:363 tripapp/forms.py:726
+#: tripapp/forms.py:364 tripapp/forms.py:879
 msgid "Lookup via address"
 msgstr "Zoek op adres"
 
-#: tripapp/forms.py:367
+#: tripapp/forms.py:368
 msgid "Save Point"
 msgstr "Bewaar"
 
-#: tripapp/forms.py:565 tripapp/forms.py:566
+#: tripapp/forms.py:566 tripapp/forms.py:567
 msgid "Timezone"
 msgstr ""
 
-#: tripapp/forms.py:685
+#: tripapp/forms.py:838
 msgid "Assign to this day"
-msgstr "Toewijzen aan vandaagdag"
+msgstr "Toewijzen aan vandaag"
 
-#: tripapp/forms.py:732 tripapp/templates/tripapp/add_flight.html:28
+#: tripapp/forms.py:885 tripapp/templates/tripapp/add_flight.html:28
 #: tripapp/templates/tripapp/assign_markers_to_days.html:332
 #: tripapp/templates/tripapp/create_trip_brainstorm.html:211
 #: tripapp/templates/tripapp/create_trip_brainstorm.html:223
@@ -50,12 +50,15 @@ msgstr "Toewijzen aan vandaagdag"
 #: tripapp/templates/tripapp/map_markers_edit.html:231
 #: tripapp/templates/tripapp/map_markers_edit.html:243
 #: tripapp/templates/tripapp/map_markers_edit.html:260
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:928
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:929
 #: tripapp/templates/tripapp/trip_detail.html:934
+#: tripapp/templates/tripapp/tripper_profile.html:65
+#: tripapp/templates/tripapp/tripper_profile.html:76
+#: tripapp/templates/tripapp/tripper_profile.html:94
 msgid "Save"
 msgstr "Opslaan"
 
-#: tripapp/tasks.py:518
+#: tripapp/tasks.py:620
 #, python-format
 msgid ""
 "On %(date)s we had this weather:%(emoji_avg)s%(emoji_mode)s \n"
@@ -163,16 +166,15 @@ msgstr "Datum (optioneel)"
 #: tripapp/templates/tripapp/create_trip_brainstorm.html:210
 #: tripapp/templates/tripapp/itineraryidea_detail.html:687
 #: tripapp/templates/tripapp/map_markers_edit.html:230
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:929
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:930
 #: tripapp/templates/tripapp/trip_detail.html:938
 msgid "Cancel"
 msgstr "Annuleer"
 
 #: tripapp/templates/tripapp/assign_markers_to_days.html:309
-#: tripapp/templates/tripapp/dayprogram_detail.html:317
 #: tripapp/templates/tripapp/itineraryidea_detail.html:434
 #: tripapp/templates/tripapp/map_markers_edit.html:322
-#: tripapp/templates/tripapp/partials/trip_menu.html:62
+#: tripapp/templates/tripapp/partials/trip_menu.html:61
 #: tripapp/templates/tripapp/scheduled_item_form.html:27
 #: tripapp/templates/tripapp/trip_checklist.html:109
 #: tripapp/templates/tripapp/trip_dayprograms.html:11
@@ -244,7 +246,7 @@ msgid "Budget"
 msgstr "Budget"
 
 #: tripapp/templates/tripapp/budget_analysis.html:53
-#: tripapp/templates/tripapp/partials/trip_menu.html:45
+#: tripapp/templates/tripapp/partials/trip_menu.html:44
 #: tripapp/templates/tripapp/trip_expenses_list.html:43
 msgid "Expenses"
 msgstr "Uitgaven"
@@ -344,7 +346,7 @@ msgid "Location saved"
 msgstr "Locatie opgeslagen"
 
 #: tripapp/templates/tripapp/create_trip_brainstorm.html:364
-#: tripapp/templates/tripapp/dayprogram_detail.html:770
+#: tripapp/templates/tripapp/dayprogram_detail.html:731
 #: tripapp/templates/tripapp/map_markers_edit.html:695
 msgid "Saved"
 msgstr "Opgeslagen"
@@ -358,208 +360,192 @@ msgstr "Verwijderd"
 msgid "Please add at least one location before saving."
 msgstr "Voeg minstens één locatie toe voor je opslaat."
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:305
-#: tripapp/templates/tripapp/partials/trip_menu.html:33
-#: tripapp/templates/tripapp/trip_detail.html:403
-msgid "Itinerary"
-msgstr "Reisschema"
-
-#: tripapp/templates/tripapp/dayprogram_detail.html:324
-#: tripapp/templates/tripapp/partials/trip_menu.html:69
-msgid "Expense"
-msgstr "Uitgave"
-
-#: tripapp/templates/tripapp/dayprogram_detail.html:328
-#: tripapp/templates/tripapp/partials/trip_menu.html:73
-msgid "Suggestion"
-msgstr "Suggestie"
-
-#: tripapp/templates/tripapp/dayprogram_detail.html:331
-#: tripapp/templates/tripapp/partials/trip_menu.html:76
-msgid "Thing to do"
-msgstr ""
-
-#: tripapp/templates/tripapp/dayprogram_detail.html:333
-#: tripapp/templates/tripapp/dayprogram_detail.html:649
-#: tripapp/templates/tripapp/partials/trip_menu.html:78
-msgid "Question"
-msgstr "Vraag"
-
-#: tripapp/templates/tripapp/dayprogram_detail.html:334
-#: tripapp/templates/tripapp/partials/trip_menu.html:79
-msgid "Scheduled Item"
-msgstr "Gepland Item"
-
-#: tripapp/templates/tripapp/dayprogram_detail.html:335
-#: tripapp/templates/tripapp/partials/trip_menu.html:80
-msgid "Flight"
-msgstr "Vlucht"
-
-#: tripapp/templates/tripapp/dayprogram_detail.html:336
-#: tripapp/templates/tripapp/partials/trip_menu.html:81
-msgid "Link"
-msgstr "Koppeling"
-
-#: tripapp/templates/tripapp/dayprogram_detail.html:337
-#: tripapp/templates/tripapp/partials/trip_menu.html:82
-msgid "Document"
-msgstr "Document"
-
-#: tripapp/templates/tripapp/dayprogram_detail.html:383
+#: tripapp/templates/tripapp/dayprogram_detail.html:342
 msgid "Information for Today"
 msgstr "Belangrijke Informatie"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:398
+#: tripapp/templates/tripapp/dayprogram_detail.html:357
 msgid "Unassign"
 msgstr "Loskoppelen"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:405
+#: tripapp/templates/tripapp/dayprogram_detail.html:364
 msgid "Overnight Location:"
 msgstr "Overnachtings Locatie:"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:417
-#: tripapp/templates/tripapp/dayprogram_detail.html:449
+#: tripapp/templates/tripapp/dayprogram_detail.html:376
+#: tripapp/templates/tripapp/dayprogram_detail.html:408
 msgid "Ideas for Today"
 msgstr "Ideeen voor vandaag"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:423
-#: tripapp/templates/tripapp/dayprogram_detail.html:456
+#: tripapp/templates/tripapp/dayprogram_detail.html:382
+#: tripapp/templates/tripapp/dayprogram_detail.html:415
 msgid "Collected Things To Do:"
 msgstr "Verzamelde Dingen-om-te-doen:"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:436
-#: tripapp/templates/tripapp/dayprogram_detail.html:466
+#: tripapp/templates/tripapp/dayprogram_detail.html:395
+#: tripapp/templates/tripapp/dayprogram_detail.html:425
 msgid "Select for this day"
 msgstr "Jouw suggestie voor deze dag:"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:450
+#: tripapp/templates/tripapp/dayprogram_detail.html:409
 msgid "Generate suggestions for me"
 msgstr "genereer suggesties voor mij"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:502
+#: tripapp/templates/tripapp/dayprogram_detail.html:461
 msgid "Scheduled Items for Today"
 msgstr "Geplande Items"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:530
+#: tripapp/templates/tripapp/dayprogram_detail.html:489
 msgid "Refresh flight status"
 msgstr "Ververs vlucht status"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:565
-#: tripapp/templates/tripapp/dayprogram_detail.html:611
+#: tripapp/templates/tripapp/dayprogram_detail.html:524
+#: tripapp/templates/tripapp/dayprogram_detail.html:572
 msgid "Link to travel document"
 msgstr "Koppeling naar document"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:591
+#: tripapp/templates/tripapp/dayprogram_detail.html:550
 msgid "Planned Routes for Today"
 msgstr "Geplande Routes"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:604
-#: tripapp/templates/tripapp/trip_documents.html:25
+#: tripapp/templates/tripapp/dayprogram_detail.html:565
+#: tripapp/templates/tripapp/trip_documents.html:40
 msgid "Documents and Links"
 msgstr "Documenten en Koppelingen"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:615
+#: tripapp/templates/tripapp/dayprogram_detail.html:576
 msgid "Download Document"
 msgstr "Download Document"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:658
+#: tripapp/templates/tripapp/dayprogram_detail.html:610
+#: tripapp/templates/tripapp/partials/trip_menu.html:77
+msgid "Question"
+msgstr "Vraag"
+
+#: tripapp/templates/tripapp/dayprogram_detail.html:619
 msgid "You have the badge for this question!"
 msgstr "Je hebt de badge voor deze vraag!"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:663
+#: tripapp/templates/tripapp/dayprogram_detail.html:624
 msgid "Check Answer"
 msgstr "Controleer"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:671
+#: tripapp/templates/tripapp/dayprogram_detail.html:632
 msgid "to see and answer the question(s)."
 msgstr "om vraag te zien en te beantwoorden"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:727
+#: tripapp/templates/tripapp/dayprogram_detail.html:688
 msgid "React..."
 msgstr "Reageer"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:728
+#: tripapp/templates/tripapp/dayprogram_detail.html:689
 msgid "Post"
 msgstr "Plaats"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:743
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:449
+#: tripapp/templates/tripapp/dayprogram_detail.html:704
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:450
 msgid "Tracked Distance:"
 msgstr "Tracked Afstand:"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:756
+#: tripapp/templates/tripapp/dayprogram_detail.html:717
 msgid "Vibe of the day?"
 msgstr "Vibe van de dag?"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:762
+#: tripapp/templates/tripapp/dayprogram_detail.html:723
 msgid "Choose your emoji"
 msgstr "Kies emoji"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:768
+#: tripapp/templates/tripapp/dayprogram_detail.html:729
 msgid "Add note… (optional)"
 msgstr "Notitie (optioneel)"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:774
+#: tripapp/templates/tripapp/dayprogram_detail.html:735
 msgid "According to others:"
 msgstr "Volgens anderen"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:789
+#: tripapp/templates/tripapp/dayprogram_detail.html:750
 msgid "Vibes this day:"
 msgstr "Vibes deze dag"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:792
+#: tripapp/templates/tripapp/dayprogram_detail.html:753
 msgid "You"
 msgstr "Jij"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:853
+#: tripapp/templates/tripapp/dayprogram_detail.html:814
 msgid "Vote"
 msgstr "Stem"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:857
+#: tripapp/templates/tripapp/dayprogram_detail.html:818
 msgid "Close poll"
 msgstr "Sluit poll"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:870
+#: tripapp/templates/tripapp/dayprogram_detail.html:831
 msgid "Add poll"
 msgstr "Poll toevoegen"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:875
+#: tripapp/templates/tripapp/dayprogram_detail.html:836
 msgid "Question…"
 msgstr "Vraag"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:877
+#: tripapp/templates/tripapp/dayprogram_detail.html:838
 msgid "Option 1"
 msgstr ""
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:878
+#: tripapp/templates/tripapp/dayprogram_detail.html:839
 msgid "Option 2"
 msgstr ""
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:881
+#: tripapp/templates/tripapp/dayprogram_detail.html:842
 msgid "Add option"
 msgstr "Optie toevoegen"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:883
+#: tripapp/templates/tripapp/dayprogram_detail.html:844
 msgid "Create poll"
 msgstr "Maak poll"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:904
+#: tripapp/templates/tripapp/dayprogram_detail.html:865
 msgid "Badge Claimed!"
 msgstr "Badge Behaald!"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:913
+#: tripapp/templates/tripapp/dayprogram_detail.html:874
 #: tripapp/templates/tripapp/map_markers_edit.html:246
 #: tripapp/templates/tripapp/partials/postcard.html:123
 msgid "Close"
 msgstr "Sluit"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:925
+#: tripapp/templates/tripapp/dayprogram_detail.html:886
 msgid "Your Suggestion for this Day:"
 msgstr "Jouw suggestie voor deze dag:"
 
-#: tripapp/templates/tripapp/dayprogram_detail.html:1118
+#: tripapp/templates/tripapp/dayprogram_detail.html:1079
 msgid "Add a question and at least 2 options."
 msgstr "Type een vraag en minstens 2 opties"
+
+#: tripapp/templates/tripapp/document_manage.html:8
+#: tripapp/templates/tripapp/tripper_profile.html:113
+msgid "Are you sure that you want to delete this?"
+msgstr "Weet je zeker dat je deze wilt verwijderen?"
+
+#: tripapp/templates/tripapp/document_manage.html:19
+#: tripapp/templates/tripapp/document_manage.html:36
+#: tripapp/templates/tripapp/itineraryidea_list.html:162
+#: tripapp/templates/tripapp/thing_to_do_list.html:25
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:1176
+#: tripapp/templates/tripapp/trip_detail.html:624
+#: tripapp/templates/tripapp/tripper_profile.html:112
+msgid "Delete"
+msgstr "Verwijder"
+
+#: tripapp/templates/tripapp/document_manage.html:30
+#: tripapp/templates/tripapp/trip_detail.html:417
+msgid "All Days"
+msgstr "Alle Dagen"
+
+#: tripapp/templates/tripapp/document_manage.html:45
+#, fuzzy
+#| msgid "No documents uploaded yet"
+msgid "No documents yet."
+msgstr "Geen documenten ge-upload"
 
 #: tripapp/templates/tripapp/generate_itinerary.html:4
 msgid "Generate an Itinerary"
@@ -649,6 +635,7 @@ msgstr ""
 
 #: tripapp/templates/tripapp/index.html:148
 #: tripapp/templates/tripapp/partials/trip_menu.html:31
+#: tripapp/templates/tripapp/trip_list.html:145
 msgid "My Trips"
 msgstr "Mijn Trips"
 
@@ -766,7 +753,6 @@ msgid "All ideas"
 msgstr "Alle ideeen"
 
 #: tripapp/templates/tripapp/itineraryidea_detail.html:406
-#: tripapp/templates/tripapp/trip_documents.html:115
 msgid "Notes"
 msgstr "Notities"
 
@@ -828,7 +814,7 @@ msgid "Organize"
 msgstr "Organiseer"
 
 #: tripapp/templates/tripapp/itineraryidea_list.html:123
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:1171
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:1172
 #: tripapp/templates/tripapp/trip_detail.html:606
 msgid "Edit"
 msgstr "Bewerk"
@@ -844,14 +830,6 @@ msgstr "En gaan"
 #: tripapp/templates/tripapp/itineraryidea_list.html:162
 msgid "Are you sure?"
 msgstr "Weet je het zeker?"
-
-#: tripapp/templates/tripapp/itineraryidea_list.html:162
-#: tripapp/templates/tripapp/thing_to_do_list.html:25
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:1175
-#: tripapp/templates/tripapp/trip_detail.html:624
-#: tripapp/templates/tripapp/tripper_profile.html:79
-msgid "Delete"
-msgstr "Verwijder"
 
 #: tripapp/templates/tripapp/itineraryidea_list.html:170
 msgid "No itinerary ideas yet."
@@ -934,39 +912,72 @@ msgid "Menu"
 msgstr ""
 
 #: tripapp/templates/tripapp/partials/trip_menu.html:18
-#: tripapp/templates/tripapp/update_preferences.html:7
-msgid "Preferences"
-msgstr "Voorkeuren"
-
-#: tripapp/templates/tripapp/partials/trip_menu.html:19
 #: tripapp/templates/tripapp/tripper_profile.html:26
 msgid "Settings"
 msgstr "Instellingen"
 
-#: tripapp/templates/tripapp/partials/trip_menu.html:38
+#: tripapp/templates/tripapp/partials/trip_menu.html:19
+#: tripapp/templates/tripapp/update_preferences.html:7
+msgid "Preferences"
+msgstr "Voorkeuren"
+
+#: tripapp/templates/tripapp/partials/trip_menu.html:33
+#: tripapp/templates/tripapp/trip_detail.html:403
+msgid "Itinerary"
+msgstr "Reisschema"
+
+#: tripapp/templates/tripapp/partials/trip_menu.html:37
 msgid "More"
 msgstr "Meer"
 
-#: tripapp/templates/tripapp/partials/trip_menu.html:42
+#: tripapp/templates/tripapp/partials/trip_menu.html:41
 #: tripapp/templates/tripapp/thing_to_do_list.html:6
 #: tripapp/templates/tripapp/tribe_trip_organize.html:134
 msgid "Things to do"
 msgstr "Ding om te doen"
 
-#: tripapp/templates/tripapp/partials/trip_menu.html:47
-#: tripapp/templates/tripapp/tripper_profile.html:67
+#: tripapp/templates/tripapp/partials/trip_menu.html:46
+#: tripapp/templates/tripapp/tripper_profile.html:100
 msgid "Documents"
 msgstr "Documenten"
 
-#: tripapp/templates/tripapp/partials/trip_menu.html:49
+#: tripapp/templates/tripapp/partials/trip_menu.html:48
 #, fuzzy
 #| msgid "My Trips Map"
 msgid "Trip Map"
 msgstr "Mijn Trips op de kaart"
 
-#: tripapp/templates/tripapp/partials/trip_menu.html:51
+#: tripapp/templates/tripapp/partials/trip_menu.html:50
 msgid "Export"
 msgstr "Exporteer"
+
+#: tripapp/templates/tripapp/partials/trip_menu.html:68
+msgid "Expense"
+msgstr "Uitgave"
+
+#: tripapp/templates/tripapp/partials/trip_menu.html:72
+msgid "Suggestion"
+msgstr "Suggestie"
+
+#: tripapp/templates/tripapp/partials/trip_menu.html:75
+msgid "Thing to do"
+msgstr ""
+
+#: tripapp/templates/tripapp/partials/trip_menu.html:78
+msgid "Scheduled Item"
+msgstr "Gepland Item"
+
+#: tripapp/templates/tripapp/partials/trip_menu.html:79
+msgid "Flight"
+msgstr "Vlucht"
+
+#: tripapp/templates/tripapp/partials/trip_menu.html:80
+msgid "Link"
+msgstr "Koppeling"
+
+#: tripapp/templates/tripapp/partials/trip_menu.html:81
+msgid "Document"
+msgstr "Document"
 
 #: tripapp/templates/tripapp/permission_denied.html:5
 #: tripapp/templates/tripapp/permission_denied.html:9
@@ -1058,23 +1069,29 @@ msgstr "Punten en Routes toevoegen"
 msgid "Organize Tripbingo"
 msgstr "Organiseer Tripbingo"
 
-#: tripapp/templates/tripapp/tribe_trip_organize.html:142
+#: tripapp/templates/tripapp/tribe_trip_organize.html:135
+#, fuzzy
+#| msgid "Documents and Links"
+msgid "Manage Documents and Links"
+msgstr "Documenten en Koppelingen"
+
+#: tripapp/templates/tripapp/tribe_trip_organize.html:143
 msgid "View Badges"
 msgstr "Badges Bekijken"
 
-#: tripapp/templates/tripapp/tribe_trip_organize.html:143
+#: tripapp/templates/tripapp/tribe_trip_organize.html:144
 msgid "Create Badge"
 msgstr "Maak nieuwe Badge "
 
-#: tripapp/templates/tripapp/tribe_trip_organize.html:144
+#: tripapp/templates/tripapp/tribe_trip_organize.html:145
 msgid "Upload Badge"
 msgstr "Badge Uploaden"
 
-#: tripapp/templates/tripapp/tribe_trip_organize.html:146
+#: tripapp/templates/tripapp/tribe_trip_organize.html:147
 msgid "Assign Badges"
 msgstr "Badges Toekennen"
 
-#: tripapp/templates/tripapp/tribe_trip_organize.html:161
+#: tripapp/templates/tripapp/tribe_trip_organize.html:162
 msgid "Are you sure you want to delete this trip?"
 msgstr "Weet je zeker dat je deze trip wilt verwijderen?"
 
@@ -1204,106 +1221,106 @@ msgstr "Alle suggesties al in je lijst."
 msgid "Hide"
 msgstr "Verberg"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:380
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:381
 msgid "Select starting location on map"
 msgstr "Selecteer startlocatie op de kaart"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:386
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:387
 msgid "Select ending location on map"
 msgstr "Selecteer eindlocatie op de kaart"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:405
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:656
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:406
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:657
 msgid "Car"
 msgstr "Auto"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:406
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:657
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:407
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:658
 msgid "Walk"
 msgstr "Lopen"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:407
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:658
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:408
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:659
 msgid "Bicycle"
 msgstr "Fiets"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:409
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:410
 msgid "Public Transport"
 msgstr "Openbaar Vervoer"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:413
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:470
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:414
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:471
 msgid "Calculate Route"
 msgstr "Bereken Route"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:414
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:415
 msgid "Clear Route"
 msgstr "Wis Route"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:418
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:419
 msgid "Distance:"
 msgstr "Afstand:"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:419
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:420
 msgid "Duration:"
 msgstr "Duur:"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:435
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:436
 msgid "Route Description"
 msgstr "Route Omschrijving"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:436
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:437
 msgid "Save as Route"
 msgstr "Route opslaan"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:440
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:441
 msgid "Route planning is only available for today or future days."
 msgstr ""
 "Route planning is niet beschikbaar op tripdagen die in het verleden liggen"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:465
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:466
 msgid "Select a start and end location on the map"
 msgstr "Selecteer start en eind locatie op de kaart"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:466
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:467
 msgid "Calculating..."
 msgstr "Berekenen..."
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:467
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:468
 msgid "Route saved!"
 msgstr "Route opgeslagen"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:468
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:469
 msgid "Error calculating route:"
 msgstr "Fout bij berekenen route:"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:469
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:470
 msgid "Calculate a Route first"
 msgstr "Bereken eerst een route"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:471
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:472
 msgid "Enter Description"
 msgstr "Geef Omschrijving"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:472
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:473
 msgid "Error Saving Route"
 msgstr "Fout bij opslaan route"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:473
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:474
 msgid "Unknown error"
 msgstr "Onbekende fout"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:659
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:660
 msgid "Route"
 msgstr "Wis Route"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:921
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:922
 #: tripapp/templates/tripapp/trip_detail.html:921
 #: tripapp/templates/tripapp/trip_points.html:12
 msgid "Point description"
 msgstr "Omschrijving"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:1019
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:1020
 #: tripapp/templates/tripapp/trip_detail.html:441
 #: tripapp/templates/tripapp/trip_detail.html:726
 #: tripapp/templates/tripapp/trip_detail.html:727
@@ -1311,12 +1328,12 @@ msgstr "Omschrijving"
 msgid "Map"
 msgstr ""
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:1020
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:1021
 #: tripapp/templates/tripapp/trip_detail.html:550
 msgid "Satellite"
 msgstr "Satelliet"
 
-#: tripapp/templates/tripapp/trip_dayprogram_points.html:1172
+#: tripapp/templates/tripapp/trip_dayprogram_points.html:1173
 #: tripapp/templates/tripapp/trip_detail.html:611
 #, fuzzy
 #| msgid "Are you sure you want to delete this trip?"
@@ -1337,10 +1354,6 @@ msgstr "Omschrijving"
 #: tripapp/templates/tripapp/trip_detail.html:408
 msgid "Change view"
 msgstr ""
-
-#: tripapp/templates/tripapp/trip_detail.html:417
-msgid "All Days"
-msgstr "Alle Dagen"
 
 #: tripapp/templates/tripapp/trip_detail.html:423
 msgid "Days & Nights"
@@ -1380,8 +1393,6 @@ msgid "No locations with coordinates yet."
 msgstr "Nog geen locaties met coordinaten."
 
 #: tripapp/templates/tripapp/trip_detail.html:756
-#, fuzzy
-#| msgid "Show"
 msgid "Show day"
 msgstr "Toon"
 
@@ -1396,6 +1407,22 @@ msgstr ""
 #: tripapp/templates/tripapp/trip_detail.html:983
 msgid "Error saving point"
 msgstr "Fout bij opslaan punt"
+
+#: tripapp/templates/tripapp/trip_document_form.html:9
+#: tripapp/templates/tripapp/trip_documents.html:48
+msgid "Add Link"
+msgstr "Link Toevoegen"
+
+#: tripapp/templates/tripapp/trip_document_form.html:11
+#: tripapp/templates/tripapp/trip_documents.html:44
+msgid "Add Document"
+msgstr "Document Toevoegen"
+
+#: tripapp/templates/tripapp/trip_document_form.html:13
+#, fuzzy
+#| msgid "Link to travel document"
+msgid "Add Link or Document"
+msgstr "Link of Document toevoegen"
 
 #: tripapp/templates/tripapp/trip_expenses_list.html:8
 msgid "Expenses for Trip"
@@ -1449,22 +1476,44 @@ msgstr ""
 "Exporteer als JSON. Een andere Trippanion user kan dit als startpunt "
 "gebruiken."
 
-#: tripapp/templates/tripapp/trip_list.html:228
-#: tripapp/templates/tripapp/trip_list.html:278
+#: tripapp/templates/tripapp/trip_list.html:7
+#: tripapp/templates/tripapp/trip_list.html:147
+msgid "Trips"
+msgstr "Trips"
+
+#: tripapp/templates/tripapp/trip_list.html:162
+msgid "Upcoming trips"
+msgstr "Binnenkort"
+
+#: tripapp/templates/tripapp/trip_list.html:165
+msgid "You are on a trip right now"
+msgstr "Nu op trip"
+
+#: tripapp/templates/tripapp/trip_list.html:167
+#, python-format
+msgid "%(days)s day until the next trip"
+msgid_plural "%(days)s days until the next trip"
+msgstr[0] "Nog %(days)s dag tot de volgende reis"
+msgstr[1] "Nog %(days)s dagen tot de volgende reis"
+
+#: tripapp/templates/tripapp/trip_list.html:179
+#: tripapp/templates/tripapp/trip_list.html:204
 msgid "New Adventure.."
 msgstr "Nieuw Avontuur"
 
-#: tripapp/templates/tripapp/trip_list.html:288
+#: tripapp/templates/tripapp/trip_list.html:185
+msgid "Past trips"
+msgstr "Eerdere Trips"
+
+#: tripapp/templates/tripapp/trip_list.html:187
+#, fuzzy, python-format
+#| msgid "%(km)s km travelled"
+msgid "%(km)s %(distance_unit)s travelled"
+msgstr "%(km)s km gereisd"
+
+#: tripapp/templates/tripapp/trip_list.html:214
 msgid "Show only trips on which I am a tripper"
 msgstr "Toon alleen trips waar ik tripper ben"
-
-#: tripapp/templates/tripapp/trip_map.html:144
-msgid "Day Map and Routes"
-msgstr ""
-
-#: tripapp/templates/tripapp/trip_map.html:145
-msgid "Day Program"
-msgstr ""
 
 #: tripapp/templates/tripapp/trip_trippers.html:103
 msgid "Badges this trip"
@@ -1474,34 +1523,52 @@ msgstr "Badges deze trip"
 msgid "Trippers owe Trippers"
 msgstr "Trippers krijgen van / betalen aan trippers"
 
-#: tripapp/templates/tripapp/tripper_profile.html:29
+#: tripapp/templates/tripapp/tripper_profile.html:33
 msgid "Profile"
 msgstr ""
 
-#: tripapp/templates/tripapp/tripper_profile.html:69
+#: tripapp/templates/tripapp/tripper_profile.html:54
+msgid "Home Location"
+msgstr "Locatie"
+
+#: tripapp/templates/tripapp/tripper_profile.html:56
+#, fuzzy
+#| msgid "Enter address..."
+msgid "Enter home address..."
+msgstr "Vul hier adres in..."
+
+#: tripapp/templates/tripapp/tripper_profile.html:63
+msgid "Enter your home address to set your home location on the map."
+msgstr ""
+
+#: tripapp/templates/tripapp/tripper_profile.html:70
+msgid "Photo integration"
+msgstr "Foto integratie"
+
+#: tripapp/templates/tripapp/tripper_profile.html:81
+msgid "Location tracking integration"
+msgstr "Lokatie Tracking integratie"
+
+#: tripapp/templates/tripapp/tripper_profile.html:102
 msgid ""
 "Put documents that you can use on multiple trips here, eg scan of passport."
 msgstr ""
 "Zet hier documenten die je op meerdere trips kunt gebruiken, bijv scan van "
 "je paspoort."
 
-#: tripapp/templates/tripapp/tripper_profile.html:80
-msgid "Are you sure that you want to delete this?"
-msgstr "Weet je zeker dat je deze wilt verwijderen?"
-
-#: tripapp/templates/tripapp/tripper_profile.html:86
+#: tripapp/templates/tripapp/tripper_profile.html:119
 msgid "No documents uploaded yet"
 msgstr "Geen documenten ge-upload"
 
-#: tripapp/templates/tripapp/tripper_profile.html:91
+#: tripapp/templates/tripapp/tripper_profile.html:124
 msgid "Upload new document"
 msgstr "Upload nieuw Document"
 
-#: tripapp/templates/tripapp/tripper_profile.html:102
+#: tripapp/templates/tripapp/tripper_profile.html:135
 msgid "Calendar Subscription"
 msgstr "Agenda integratie"
 
-#: tripapp/templates/tripapp/tripper_profile.html:105
+#: tripapp/templates/tripapp/tripper_profile.html:138
 msgid ""
 "Subscribe to a trip to see scheduled items in your own calendar app. Or copy/"
 "paste the url."
@@ -1509,75 +1576,80 @@ msgstr ""
 "Abonneer op een trip om geplande items in je eigen agenda app te zien. Of "
 "knip/plak de url."
 
-#: tripapp/templates/tripapp/tripper_profile.html:109
+#: tripapp/templates/tripapp/tripper_profile.html:142
 #, fuzzy
 #| msgid "Subscribe to"
 msgid "Subscribe to "
-msgstr "Abonneer op"
+msgstr "Abonneer op "
 
-#: tripapp/templates/tripapp/tripper_profile.html:112
+#: tripapp/templates/tripapp/tripper_profile.html:145
 msgid "Calendar link"
 msgstr "Agenda link"
 
-#: tripapp/templates/tripapp/tripper_profile.html:113
+#: tripapp/templates/tripapp/tripper_profile.html:146
 msgid "Copy link"
 msgstr ""
 
-#: tripapp/templates/tripapp/tripper_profile.html:121
+#: tripapp/templates/tripapp/tripper_profile.html:154
 msgid "No active or upcoming trips to subscribe to."
 msgstr "Geen actieve trips om je op te aboneren"
 
-#: tripapp/templates/tripapp/tripper_profile.html:125
+#: tripapp/templates/tripapp/tripper_profile.html:158
 msgid "Previous links will stop working. Continue?"
 msgstr "Voorgaande links werken niet meer. Doorgaan?"
 
-#: tripapp/templates/tripapp/tripper_profile.html:128
+#: tripapp/templates/tripapp/tripper_profile.html:161
 msgid "Generate new link"
 msgstr "Genereer nieuwe link"
 
-#: tripapp/templates/tripapp/tripper_profile.html:131
+#: tripapp/templates/tripapp/tripper_profile.html:164
 msgid ""
 "Do not share these links: whoever has them can see your travel planning."
 msgstr "Link niet delen: iemand met de link kan je reisplanning zien"
 
-#: tripapp/templates/tripapp/tripper_profile.html:138
+#: tripapp/templates/tripapp/tripper_profile.html:171
 #: tripapp/templates/tripapp/update_preferences.html:19
 #: tripapp/templates/tripapp/update_profile.html:19
 msgid "Back"
 msgstr "Terug"
 
-#: tripapp/views.py:375
+#: tripapp/views.py:419
 #, python-format
 msgid "Day %(n)s"
 msgstr "Dag %(n)s"
 
-#: tripapp/views.py:376
+#: tripapp/views.py:420
 #, python-format
 msgid "Days %(a)s–%(b)s"
 msgstr "Dagen %(a)s–%(b)s"
 
-#: tripapp/views.py:1925
+#: tripapp/views.py:1886
 #, python-format
 msgid "Suggestion by %(username)s: %(suggestion)s"
 msgstr "Voorstel van %(username)s: %(suggestion)s"
 
-#: tripapp/views.py:2586
+#: tripapp/views.py:2626
 msgid "No Answers"
 msgstr "Geen Antwoorden"
 
-#: tripapp/views.py:2804 tripapp/views.py:2829
+#: tripapp/views.py:2844 tripapp/views.py:2869
 #, fuzzy
 #| msgid "Tripper and emoji mandatory."
 msgid "Emoji mandatory."
 msgstr "Tripper en emoji verplicht"
 
-#: tripapp/views.py:2815
+#: tripapp/views.py:2855
 msgid "You already liked this log with this emoji."
 msgstr "Je hebt deze log al een emoji gegeven."
 
-#: tripapp/views.py:2841
+#: tripapp/views.py:2881
 msgid "There is no like with this emoji that can be removed."
 msgstr "Er is geen like met deze emoji om te verwijderen"
+
+#, fuzzy
+#~| msgid "All Days"
+#~ msgid "All days"
+#~ msgstr "Alle Dagen"
 
 #~ msgid "No bed points yet."
 #~ msgstr "Nog geen overnachtingslocaties."
@@ -1589,9 +1661,6 @@ msgstr "Er is geen like met deze emoji om te verwijderen"
 
 #~ msgid "Organize New.."
 #~ msgstr "Organiseer Nieuw.."
-
-#~ msgid "Enter address..."
-#~ msgstr "Vul hier adres in..."
 
 #~ msgid "Add someone else? Invite them"
 #~ msgstr "Iemand toevoegen? Nodig uit"

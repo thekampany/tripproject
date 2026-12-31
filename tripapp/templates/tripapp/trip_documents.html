@@ -5,8 +5,19 @@
 <head>
     <title>Documents for Trip {{ trip.name }}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.1.3/css/bootstrap.min.css">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'favicon/apple-touch-icon.png' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'favicon/favicon-32x32.png' %}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{% static 'favicon/favicon-16x16.png' %}">
+    <link rel="manifest" href="{% static 'favicon/site.webmanifest' %}">
+    <link rel="mask-icon" href="{% static 'favicon/safari-pinned-tab.svg' %}" color="#5bbad5">
+    <meta name="msapplication-TileColor" content="#da532c">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="{% static 'css/main.css' %}" type="text/css">
+    <link rel="stylesheet" href="{% static 'css/trip_menu.css' %}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.min.js"></script>
     <style>
       body, html {
       {% if trip.image %}
@@ -22,11 +33,23 @@
 <body>
 <div class="tripappcard">
 <div class="container">
-    <h2>{% trans "Documents and Links" %}</h2>
-    <p><strong>{{ trip.name }}</p></strong>
-    <br /><br />
-    <p><a href="#" id="toggle-filter" style="color: gray; cursor: pointer;">Filter</a></p>
+    <!-- ── Menu toggle ── -->
+    {% include 'tripapp/partials/trip_menu.html' %}
+    <script src="{% static 'js/trip_menu.js' %}"></script>
 
+    <h2>{% trans "Documents and Links" %}</h2>
+    <p><strong>{{ trip.name }}</strong></p>
+    <br />
+    <a href="{% url 'tripapp:trip_document_add' trip.slug %}?type=file&next={{ request.get_full_path|urlencode:'' }}" class="btn">
+      {% trans "Add Document" %}
+    </a>
+    &nbsp;
+    <a href="{% url 'tripapp:trip_document_add' trip.slug %}?type=link&next={{ request.get_full_path|urlencode:'' }}" class="btn">
+      {% trans "Add Link" %}
+    </a>
+    &nbsp;
+    <a href="#" id="toggle-filter" class="btn">Filter</a>
+    <br /><br />
     <!-- Filter Form -->
     <form method="get" class="form-inline mb-4" id="filter-form">
         <div class="form-group mr-2">
@@ -103,16 +126,29 @@
         {% for note in trip_notes %}
         <tr>
             <td>
-                <a href="#" onclick="showNotePopup('{{ note.title|escapejs }}', '{{ note.content|escapejs }}'); return false;">
+              {% if note.url %}
+                <a href="{{ note.url }}" target="_blank">
+                    <img src="{% static 'icons/icon-url.png' %}" class="url-icon" width="16" height="16">
+                    {{ note.title }}
+                </a>
+              {% endif %}
+              {% if note.document %}
+                <a href="{{ note.document.url }}" target="_blank">
                     <img src="{% static 'icons/icon-doc.png' %}" class="doc-icon" width="16" height="16">
                     {{ note.title }}
                 </a>
+              {% endif %}
+              {% if note.content %}
+              <a href="#" onclick="showNotePopup('{{ note.title|escapejs }}', '{{ note.content|escapejs }}'); return false;">
+                {{ note.title }}
+              </a>
+              {% endif %}
             </td>
             <td style="color:gray; padding-left:10px;">
-                {{ note.created_at|date:"d-M" }}
+                {{ note.created_by.get_full_name|default:note.created_by.get_username }}
             </td>
             <td style="color:gray; padding-left:10px;">
-                {% trans "Notes" %}
+              {{ note.category|default:"Notes" }}
             </td>
         </tr>
         {% endfor %}
@@ -130,7 +166,7 @@
             <strong id="note-popup-title" style="font-size:15px;"></strong>
             <button onclick="closeNotePopup()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#999;">×</button>
         </div>
-        <div id="note-popup-content" style="padding:16px 20px; overflow-y:auto; font-size:14px; white-space:pre-line; color:#333; line-height:1.6;"></div>
+        <div id="note-popup-content" style="padding:16px 20px; overflow-y:auto; font-size:14px; white-space:pre-line; line-height:1.6;"></div>
     </div>
 </div>
 

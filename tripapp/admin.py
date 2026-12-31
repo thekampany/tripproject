@@ -1,15 +1,15 @@
 from django.contrib import admin
 from .models import Trip, DayProgram, Tripper, Badge, Checklist, ChecklistItem, Image, Question, Point, BingoCard, BingoAnswer, BadgeAssignment, LogEntry, Link, Route, MapMarkerDraft
 from django_q.tasks import async_task
-from .models import Tribe, UserProfile, TripExpense, TripBudget, Location, ImmichPhotos, ScheduledItem, TripperDocument, LogEntryLike, ItineraryIdea, ItineraryIdeaDay, DayLocation, OvernightLocation,OllamaJob,ThingToDo, Poll, Comment
+from .models import Tribe, UserProfile, TripExpense, TripBudget, Location, ImmichPhotos, ScheduledItem, TripperDocument, TripDocument, LogEntryLike, ItineraryIdea, ItineraryIdeaDay, DayLocation, OvernightLocation,OllamaJob,ThingToDo, Poll, Comment
 from django.core.management import call_command
-from django_q.models import Schedule 
+from django_q.models import Schedule
 from rest_framework_api_key.models import APIKey
 from rest_framework_api_key.admin import APIKeyModelAdmin
 
 class PointAdmin(admin.ModelAdmin):
     list_display = ('name', 'trip')
-    filter_horizontal = ('dayprograms',)  
+    filter_horizontal = ('dayprograms',)
 
 def run_assign_badges(modeladmin, request, queryset):
     async_task('tripapp.tasks.assign_badges')
@@ -36,7 +36,7 @@ def run_fetch_locations(modeladmin, request, queryset):
 run_fetch_locations.short_description = 'Run fetch_locations_for_tripper now'
 
 def run_fetch_and_store_immich_photos(modeladmin, request, queryset):
-    call_command('run_fetch_and_store_immich_photos')  
+    call_command('run_fetch_and_store_immich_photos')
     modeladmin.message_user(request, "fetch_and_store_immich_photos task executed successfully.")
 run_fetch_and_store_immich_photos.short_description = 'Run fetch_and_store_immich_photos now'
 
@@ -86,6 +86,7 @@ admin.site.register(MapMarkerDraft)
 admin.site.register(ThingToDo)
 admin.site.register(Poll)
 admin.site.register(Comment)
+admin.site.register(TripDocument)
 
 try:
     admin.site.register(APIKey, APIKeyModelAdmin)

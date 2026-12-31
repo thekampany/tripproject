@@ -3,7 +3,7 @@
     <h2>Links for Day Program</h2>
     <b> {{ dayprogram.tripdate|date:"d-M" }}</b>
     <br><br>
-    <a href="{% url 'tripapp:add_link' dayprogram.id %}" class="btn">Add Link</a>
+    <a href="{% url 'tripapp:tripday_document_add' dayprogram.trip.slug dayprogram.id %}?next={{ request.path|urlencode }}"class="btn">Add Link or Document</a>
     <br /><br />
     <table class="table">
         <thead>
@@ -28,7 +28,7 @@
                         {% csrf_token %}
                         <button type="submit" class="btn btn-danger" onclick="return confirm('Are you sure you want to delete this link?');">Delete</button>
                     </form>
-                    {% endif %}                
+                    {% endif %}
                 </td>
                 </tr>
             {% endfor %}
