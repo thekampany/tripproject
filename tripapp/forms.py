@@ -616,22 +616,32 @@ class TripperDocumentForm(forms.ModelForm):
         model = TripperDocument
         fields = ['document', 'description', 'category']
         widgets = {
-            'description': forms.TextInput(attrs={'placeholder': 'documentdescription...'}),
+            'description': forms.TextInput(
+                attrs={'placeholder': 'documentdescription...'}
+            ),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["document"].widget.attrs["accept"] = ".pdf,.txt,.png,.jpg,.jpeg"
+        self.fields["document"].widget.attrs["accept"] = (
+            ".pdf,.txt,.png,.jpg,.jpeg"
+        )
 
-        if not isinstance(file, UploadedFile):
+    def clean_document(self):
+        file = self.cleaned_data.get("document")
+
+        if not file:
             return file
 
         if file.size > MAX_SIZE:
             raise forms.ValidationError("Filesize max 10 MB.")
 
         ext = Path(file.name).suffix.lower()
+
         if ext != ".txt" and ext not in SIGNATURES:
-            raise forms.ValidationError("Allowed: PDF, TXT, PNG, JPG.")
+            raise forms.ValidationError(
+                "Allowed: PDF, TXT, PNG, JPG."
+            )
 
         file.seek(0)
         data = file.read()
@@ -648,7 +658,6 @@ class TripperDocumentForm(forms.ModelForm):
             raise forms.ValidationError("Content is not matching extension.")
 
         return file
-
 
 class ScheduledItemSelect(forms.Select):
     def create_option(self, name, value, *args, **kwargs):
